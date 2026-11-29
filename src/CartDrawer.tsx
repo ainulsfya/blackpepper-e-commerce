@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useCart } from "./CartContext"; // adjust path if CartContext is in ./context/CartContext
 
 export type CartProduct = {
   name: string;
@@ -49,6 +50,19 @@ export default function CartDrawer({
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [paidTotal, setPaidTotal] = useState(0);
+
+const {
+  cart: contextCart,
+  totalItems,
+  totalPrice,
+  isOpen,
+  closeCart,
+  changeQuantity,
+  removeFromCart,
+  clearCart,
+} = useCart();
+
+if (!isOpen) return null;
 
   // Group cart items by category (like Fruits / Juices / Salads in your mockup)
   const groupedCartItems = cartItems.reduce<Record<string, CartProduct[]>>(

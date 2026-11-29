@@ -1,181 +1,148 @@
-import { useEffect, useState } from "react";
-import { getProductValueAdded } from "./productValueAdded";
+import { createContext, useContext, useEffect, useState } from "react";
 
 export type CartProductInput = {
   id: string;
   name: string;
+  price: number | string;
+  image?: string;
+  category?: string;
+  size?: string;
+};
+
+export type CartItem = {
+  id: string;
+  name: string;
   price: number;
   image?: string;
+  category: string;
+  size: string;
+  quantity: number;
 };
 
-type ProductHoverCardProps = {
-  productId?: string;
-  productName: string;
-  imageSrc: string;
-  valueAddedImage?: string;
-  price: number;
-  imageHeight?: number | string;
-  onAddToCart?: (product: CartProductInput) => void;
-  children?: React.ReactNode;
+type CartContextType = {
+  cart: CartItem[];
+  totalItems: number;
+  totalPrice: number;
+  isOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
+  addToCart: (product: CartProductInput) => void;
+  removeFromCart: (id: string) => void;
+  updateQuantity: (id: string, quantity: number) => void;
+  changeQuantity: (id: string, delta: number) => void;
+  clearCart: () => void;
 };
 
-export default function ProductHoverCard({
-  productId,
-  productName,
-  imageSrc,
-  valueAddedImage,
-  price,
-  imageHeight = 250,
-  onAddToCart,
-  children,
-}: ProductHoverCardProps) {
-  const [hovered, setHovered] = useState(false);
-  const [vaImgError, setVaImgError] = useState(false);
-  const [addedFeedback, setAddedFeedback] = useState(false);
+const CartContext = createContext<CartContextType | null>(null);
+const STORAGE_KEY = "piperine_cart";
 
-  const valueAdded = getProductValueAdded(productName);
-  const resolvedVaImage = valueAddedImage || valueAdded.valueAddedImage;
-  const showValueAddedPhoto = hovered && Boolean(resolvedVaImage) && !vaImgError;
+const parsePrice = (val: number | string) => {
+  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
+  const cleaned = parseFloat(val.replace(/[^0-9.]/g, ""));
+  return Number.isFinite(cleaned) ? cleaned : 0;
+};
+
+export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
 
   useEffect(() => {
-    setVaImgError(false);
-  }, [resolvedVaImage]);
-
-  const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.stopPropagation();
-
-    if (onAddToCart) {
-      onAddToCart({
-        id: productId || productName.toLowerCase().replace(/\s+/g, "-"),
-        name: productName,
-        price: Number(price),
-        image: imageSrc,
-      });
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // Ignore storage quota errors
     }
+  }, [cart]);
 
-    setAddedFeedback(true);
-    window.setTimeout(() => setAddedFeedback(false), 1200);
+  const addToCart = (product: CartProductInput) => {
+    const numericPrice = parsePrice(product.price);
+    setCart((prev) => {
+      const existing = prev.find((item) => item.id === product.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        );
+      }
+      return [
+        ...prev,
+        {
+          id: product.id,
+          name: product.name,
+          price: numericPrice,
+          image: product.image,
+          category: product.category || "Piperine Botanicals",
+          size: product.size || "Standard",
+          quantity: 1,
+        },
+      ];
+    });
   };
 
+  const removeFromCart = (id: string) => {
+    setCart((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const updateQuantity = (id: string, quantity: number) => {
+    if (quantity <= 0) {
+      removeFromCart(id);
+      return;
+    }
+    setCart((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
+    );
+  };
+
+  const changeQuantity = (id: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item.id === id ? { ...item, quantity: item.quantity + delta } : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  const clearCart = () => setCart([]);
+
+  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
+
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        width: "100%",
-        maxWidth: "340px",
-        borderRadius: "12px",
-        overflow: "hidden",
-        backgroundColor: "#faf6ee",
-        transition: "transform 0.25s ease, box-shadow 0.25s ease",
-        transform: hovered ? "translateY(-4px)" : "translateY(0)",
-        boxShadow: hovered
-          ? "0 14px 28px rgba(36, 71, 35, 0.16)"
-          : "0 4px 12px rgba(0, 0, 0, 0.06)",
+    <CartContext.Provider
+      value={{
+        cart,
+        totalItems,
+        totalPrice,
+        isOpen,
+        openCart: () => setIsOpen(true),
+        closeCart: () => setIsOpen(false),
+        addToCart,
+        removeFromCart,
+        updateQuantity,
+        changeQuantity,
+        clearCart,
       }}
     >
-      {/* Image Area: swaps to full value-added photo on mouse hover */}
-      <div
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
-        style={{
-          position: "relative",
-          width: "100%",
-          height: typeof imageHeight === "number" ? `${imageHeight}px` : imageHeight,
-          overflow: "hidden",
-          cursor: "pointer",
-        }}
-      >
-        <img
-          src={imageSrc}
-          alt={productName}
-          style={{
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            display: "block",
-            opacity: showValueAddedPhoto ? 0 : 1,
-            transition: "opacity 0.25s ease, transform 0.35s ease",
-            transform: hovered ? "scale(1.03)" : "scale(1)",
-          }}
-        />
-
-        {resolvedVaImage && !vaImgError && (
-          <img
-            src={resolvedVaImage}
-            alt={`${productName} value added`}
-            onError={() => setVaImgError(true)}
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              display: "block",
-              opacity: showValueAddedPhoto ? 1 : 0,
-              transition: "opacity 0.25s ease, transform 0.35s ease",
-              transform: hovered ? "scale(1.03)" : "scale(1)",
-            }}
-          />
-        )}
-      </div>
-
-      {/* Card Footer */}
-      <div
-        style={{
-          padding: "14px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-          backgroundColor: "#faf6ee",
-        }}
-      >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "baseline",
-            gap: "8px",
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#1c2b1d" }}>
-            {productName}
-          </h3>
-          <span
-            style={{
-              fontSize: "14px",
-              fontWeight: 700,
-              color: "#244723",
-              whiteSpace: "nowrap",
-            }}
-          >
-            RM {Number(price).toFixed(2)}
-          </span>
-        </div>
-
-        {onAddToCart && (
-          <button
-            type="button"
-            onClick={handleAddClick}
-            style={{
-              width: "100%",
-              padding: "10px 14px",
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: 600,
-              fontSize: "13.5px",
-              color: "#ffffff",
-              backgroundColor: addedFeedback ? "#2e6f40" : "#244723",
-              transition: "background-color 0.2s ease",
-            }}
-          >
-            {addedFeedback ? "Added to Cart ✓" : "Add to Cart"}
-          </button>
-        )}
-
-        {children}
-      </div>
-    </div>
+      {children}
+    </CartContext.Provider>
   );
+}
+
+export function useCart() {
+  const ctx = useContext(CartContext);
+  if (!ctx) {
+    throw new Error("useCart must be used inside CartProvider");
+  }
+  return ctx;
 }

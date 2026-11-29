@@ -4,6 +4,7 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminRoute from "./pages/admin/AdminRoute";
 import { getProductValueAdded } from "./productValueAdded";
+import CartDrawer from "./CartDrawer";
 
 
 type Product = {
@@ -27,6 +28,7 @@ type ChatMessage = {
   from: "bot" | "customer";
   text: string;
 };
+
 
 const categories = [
   { name: "F&B", description: "Honey, tea & pepper candy", number: "01" },
