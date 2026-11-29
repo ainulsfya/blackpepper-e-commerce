@@ -5,13 +5,11 @@ import { supabase } from "../../lib/supabase";
 type AdminRouteProps = {
   children: ReactNode;
   onUnauthorized?: () => void;
-  fallback?: ReactNode;
 };
 
 export default function AdminRoute({
   children,
   onUnauthorized,
-  fallback = null,
 }: AdminRouteProps) {
   const [loading, setLoading] = useState(true);
   const [isAuthorized, setIsAuthorized] = useState(false);
@@ -56,7 +54,7 @@ export default function AdminRoute({
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(
-      (_event: any, session: { user: { id: string; }; } | null | undefined) => {
+      (_event: unknown, session: { user: { id: string } } | null | undefined) => {
         if (!active) return;
         if (!session) {
           setIsAuthorized(false);
@@ -74,8 +72,12 @@ export default function AdminRoute({
   }, []);
 
   useEffect(() => {
-    if (!loading && !isAuthorized && onUnauthorized) {
-      onUnauthorized();
+    if (!loading && !isAuthorized) {
+      if (window.location.pathname !== "/admin") {
+        window.history.replaceState({}, "", "/admin");
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      }
+      onUnauthorized?.();
     }
   }, [loading, isAuthorized, onUnauthorized]);
 
@@ -84,7 +86,7 @@ export default function AdminRoute({
   }
 
   if (!isAuthorized) {
-    return <>{fallback}</>;
+    return null;
   }
 
   return <>{children}</>;

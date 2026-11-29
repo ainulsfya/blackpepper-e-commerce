@@ -2,7 +2,7 @@ import { useState } from "react";
 import { supabase } from "../../lib/supabase";
 
 type AdminLoginProps = {
-  onLoginSuccess: () => void;
+  onLoginSuccess?: () => void;
 };
 
 export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
@@ -42,7 +42,9 @@ export default function AdminLogin({ onLoginSuccess }: AdminLoginProps) {
     }
 
     setLoading(false);
-    onLoginSuccess();
+    onLoginSuccess?.();
+    window.history.pushState({}, "", "/admin/dashboard");
+    window.dispatchEvent(new PopStateEvent("popstate"));
   }
 
   return (

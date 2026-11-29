@@ -1,5 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import ProductHoverCard from "./ProductHoverCard";
+import AdminLogin from "./pages/admin/AdminLogin";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import AdminRoute from "./pages/admin/AdminRoute";
+
+
 type Product = {
   name: string;
   category: string;
@@ -538,6 +543,33 @@ function ProductFinder({
 }
 
 function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const handlePopState = () => {
+      setPathname(window.location.pathname);
+    };
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  if (pathname === "/admin") {
+    return <AdminLogin />;
+  }
+
+  if (pathname === "/admin/dashboard") {
+    return (
+      <AdminRoute>
+        <AdminDashboard
+          onLogout={() => {
+            window.history.pushState({}, "", "/admin");
+            setPathname("/admin");
+          }}
+        />
+      </AdminRoute>
+    );
+  }
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All");
   const [cart, setCart] = useState<Record<string, number>>(() => {
