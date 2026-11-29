@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { getProductValueAdded } from "./productValueAdded";
 
-
 export type CartProductInput = {
   id: string;
   name: string;
@@ -36,6 +35,7 @@ export default function ProductHoverCard({
 
   const valueAdded = getProductValueAdded(productName);
   const resolvedVaImage = valueAddedImage || valueAdded.valueAddedImage;
+  const showValueAddedPhoto = hovered && Boolean(resolvedVaImage) && !vaImgError;
 
   useEffect(() => {
     setVaImgError(false);
@@ -74,19 +74,16 @@ export default function ProductHoverCard({
           : "0 4px 12px rgba(0, 0, 0, 0.06)",
       }}
     >
-      {/* Image + Hover Overlay Area */}
+      {/* Image Area: swaps to full value-added photo on mouse hover */}
       <div
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
-        onFocus={() => setHovered(true)}
-        onBlur={() => setHovered(false)}
-        tabIndex={0}
         style={{
           position: "relative",
           width: "100%",
           height: typeof imageHeight === "number" ? `${imageHeight}px` : imageHeight,
           overflow: "hidden",
-          outline: "none",
+          cursor: "pointer",
         }}
       >
         <img
@@ -97,84 +94,33 @@ export default function ProductHoverCard({
             height: "100%",
             objectFit: "cover",
             display: "block",
-            transition: "transform 0.35s ease, filter 0.3s ease",
-            transform: hovered ? "scale(1.05)" : "scale(1)",
-            filter: hovered ? "brightness(0.42)" : "brightness(1)",
+            opacity: showValueAddedPhoto ? 0 : 1,
+            transition: "opacity 0.25s ease, transform 0.35s ease",
+            transform: hovered ? "scale(1.03)" : "scale(1)",
           }}
         />
 
-        {/* Mouse Hover Value-Added Panel */}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "flex-end",
-            padding: "16px",
-            color: "#fffdf8",
-            background:
-              "linear-gradient(to top, rgba(20, 38, 20, 0.95) 0%, rgba(20, 38, 20, 0.78) 65%, rgba(20, 38, 20, 0.2) 100%)",
-            opacity: hovered ? 1 : 0,
-            pointerEvents: hovered ? "auto" : "none",
-            transition: "opacity 0.25s ease",
-          }}
-        >
-          <span
+        {resolvedVaImage && !vaImgError && (
+          <img
+            src={resolvedVaImage}
+            alt={`${productName} value added`}
+            onError={() => setVaImgError(true)}
             style={{
-              alignSelf: "flex-start",
-              fontSize: "11px",
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              backgroundColor: "#d9822b",
-              color: "#ffffff",
-              padding: "4px 9px",
-              borderRadius: "999px",
-              marginBottom: "8px",
+              position: "absolute",
+              inset: 0,
+              width: "100%",
+              height: "100%",
+              objectFit: "cover",
+              display: "block",
+              opacity: showValueAddedPhoto ? 1 : 0,
+              transition: "opacity 0.25s ease, transform 0.35s ease",
+              transform: hovered ? "scale(1.03)" : "scale(1)",
             }}
-          >
-            Value Added
-          </span>
-
-          {resolvedVaImage && !vaImgError && (
-            <img
-              src={resolvedVaImage}
-              alt={`${productName} value added`}
-              onError={() => setVaImgError(true)}
-              style={{
-                width: "100%",
-                height: "84px",
-                objectFit: "cover",
-                borderRadius: "8px",
-                marginBottom: "8px",
-                border: "1px solid rgba(255, 253, 248, 0.25)",
-              }}
-            />
-          )}
-
-          <div style={{ fontSize: "12px", opacity: 0.9, marginBottom: "6px" }}>
-            {valueAdded.aspects}
-          </div>
-
-          <ul
-            style={{
-              margin: 0,
-              paddingLeft: "16px",
-              fontSize: "12px",
-              lineHeight: 1.4,
-            }}
-          >
-            {valueAdded.highlights.map((item, idx) => (
-              <li key={idx} style={{ marginBottom: "3px" }}>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
+          />
+        )}
       </div>
 
-      {/* Card Footer: Title, Price & Add to Cart */}
+      {/* Card Footer */}
       <div
         style={{
           padding: "14px",
@@ -192,14 +138,7 @@ export default function ProductHoverCard({
             gap: "8px",
           }}
         >
-          <h3
-            style={{
-              margin: 0,
-              fontSize: "15px",
-              fontWeight: 700,
-              color: "#1c2b1d",
-            }}
-          >
+          <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#1c2b1d" }}>
             {productName}
           </h3>
           <span
@@ -234,21 +173,6 @@ export default function ProductHoverCard({
             {addedFeedback ? "Added to Cart ✓" : "Add to Cart"}
           </button>
         )}
-        {hovered && resolvedVaImage && !vaImgError && (
-  <img
-    src={resolvedVaImage}
-    alt={`${productName} value added`}
-    onError={() => setVaImgError(true)}
-    style={{
-      position: "absolute",
-      inset: 0,
-      width: "100%",
-      height: "100%",
-      objectFit: "cover",
-      zIndex: 1,
-    }}
-  />
-)}
 
         {children}
       </div>

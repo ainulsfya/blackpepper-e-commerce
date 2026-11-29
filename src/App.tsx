@@ -3,6 +3,7 @@ import ProductHoverCard from "./ProductHoverCard";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminRoute from "./pages/admin/AdminRoute";
+import { getProductValueAdded } from "./productValueAdded";
 
 
 type Product = {
@@ -360,12 +361,31 @@ function ProductVisual({ product, large = false }: { product: Product; large?: b
 }
 
 function ProductMedia({ product }: { product: Product }) {
+  const [hovered, setHovered] = useState(false);
+  const [vaError, setVaError] = useState(false);
+
   if (!product.image) return <ProductVisual product={product} />;
 
+  const vaImage = getProductValueAdded(product.name).valueAddedImage;
+  const activeSrc = hovered && vaImage && !vaError ? vaImage : product.image;
+
   return (
-    <div className="product-photo">
-      <img src={product.image} alt={product.imageAlt || product.name} loading="lazy" />
-      <span className="real-photo-label">Real product view</span>
+    <div
+      className="product-photo"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <img
+        src={activeSrc}
+        alt={hovered && vaImage ? `${product.name} value added` : product.imageAlt || product.name}
+        onError={() => {
+          if (hovered) setVaError(true);
+        }}
+        loading="lazy"
+      />
+      <span className="real-photo-label">
+        {hovered && vaImage && !vaError ? "Value-added view" : "Real product view"}
+      </span>
       {product.photoCredit && <small>Photo: {product.photoCredit} / Unsplash</small>}
     </div>
   );
