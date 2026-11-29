@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getProductValueAdded } from "./productValueAdded";
 
+
 export type CartProductInput = {
   id: string;
   name: string;
@@ -233,6 +234,21 @@ export default function ProductHoverCard({
             {addedFeedback ? "Added to Cart ✓" : "Add to Cart"}
           </button>
         )}
+        {hovered && resolvedVaImage && !vaImgError && (
+  <img
+    src={resolvedVaImage}
+    alt={`${productName} value added`}
+    onError={() => setVaImgError(true)}
+    style={{
+      position: "absolute",
+      inset: 0,
+      width: "100%",
+      height: "100%",
+      objectFit: "cover",
+      zIndex: 1,
+    }}
+  />
+)}
 
         {children}
       </div>

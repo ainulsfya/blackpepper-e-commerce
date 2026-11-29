@@ -877,6 +877,7 @@ function App() {
             </div>
 
             {shoppingPanel === "cart" && cartItems.length > 0 && (
+              
               <div className="shopping-panel-footer">
                 <div>
                   <span>Subtotal</span>
@@ -902,6 +903,74 @@ function App() {
           </aside>
         </div>
       )}
+      <section id="featured" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
+        <h2>Featured Products</h2>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+            gap: "20px",
+            marginTop: "20px",
+          }}
+        >
+          {featured.map((product) => (
+            <ProductHoverCard
+              key={product.name}
+              productId={product.name.toLowerCase().replace(/\s+/g, "-")}
+              productName={product.name}
+              imageSrc={product.image || ""}
+              price={Number(product.price.replace(/[^\d.]/g, ""))}
+              onAddToCart={() => addToCart(product)}
+            />
+          ))}
+        </div>
+      </section>
+
+      <section id="catalogue" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "24px" }}>
+          {["All", ...categories.map((c) => c.name)].map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setActiveCategory(cat)}
+              style={{
+                padding: "8px 14px",
+                borderRadius: "999px",
+                border: "1px solid #244723",
+                backgroundColor: activeCategory === cat ? "#244723" : "transparent",
+                color: activeCategory === cat ? "#ffffff" : "#244723",
+                cursor: "pointer",
+                fontWeight: 600,
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <h2>{catalogueContent[activeCategory]?.title || "Catalogue"}</h2>
+        <p>{catalogueContent[activeCategory]?.subtitle}</p>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+            gap: "20px",
+            marginTop: "20px",
+          }}
+        >
+          {filtered.map((product) => (
+            <ProductHoverCard
+              key={product.name}
+              productId={product.name.toLowerCase().replace(/\s+/g, "-")}
+              productName={product.name}
+              imageSrc={product.image || ""}
+              price={Number(product.price.replace(/[^\d.]/g, ""))}
+              onAddToCart={() => addToCart(product)}
+            />
+          ))}
+        </div>
+      </section>
 
       {finderOpen ? (
         <ProductFinder
