@@ -4,31 +4,70 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminRoute from "./pages/admin/AdminRoute";
 import { getProductValueAdded } from "./productValueAdded";
-import { CartProvider, useCart } from "./context/CartContext";
+import { CartProvider, useCart } from "./CartContext";
 import CartDrawer from "./CartDrawer";
 
+function AdminSection() {
+  const { openStore } = useCart();
+  const [unauthorized, setUnauthorized] = useState(false);
 
+  return (
+    <div>
+      <button type="button" onClick={openStore}>
+        ← Back to Store
+      </button>
+
+      <AdminRoute onUnauthorized={() => setUnauthorized(true)}>
+        <AdminDashboard />
+      </AdminRoute>
+
+      {unauthorized && <AdminLogin />}
+    </div>
+  );
+}
+  const { openStore } = useCart();
+  const [unauthorized, setUnauthorized] = useState(false);
+
+  return (
+    <div>
+      <button type="button" onClick={openStore}>
+        ← Back to Store
+      </button>
+
+      <AdminRoute onUnauthorized={() => setUnauthorized(true)}>
+        <AdminDashboard />
+      </AdminRoute>
+
+      {unauthorized && <AdminLogin />}
+    </div>
+  );
+}
 
 function MainView() {
-  const { viewMode, openStore } = useCart();
+  const { viewMode } = useCart();
 
   if (viewMode === "admin") {
-    return (
+    return <AdminSection />;
+  }
+
+
+}
+
+
       <div>
         <button type="button" onClick={openStore}>
           ← Back to Store
         </button>
         <AdminApp />
       </div>
-    );
-  }
+    
   return (
     <>
       {/* Your existing storefront UI */}
       <CartDrawer />
     </>
   );
-}
+
 type Product = {
   name: string;
   category: string;
