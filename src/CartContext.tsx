@@ -21,7 +21,23 @@ type CartContextType = {
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
+  totalPrice: number;
+  isOpen: boolean;
+  closeCart: () => void;
+  changeQuantity: (id: string, quantity: number) => void; 
+
 };
+
+const {
+  cart: contextCart,
+  totalItems,
+  totalPrice,
+  isOpen,
+  closeCart,
+  changeQuantity,
+  removeFromCart,
+  clearCart,
+} = useCart();
 
 const CartContext = createContext<CartContextType | null>(null);
 const STORAGE_KEY = "piperine_cart";
@@ -90,6 +106,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       value={{
         cart,
         totalItems,
+        totalPrice,
+        isOpen,
+        closeCart,
+        changeQuantity,
         addToCart,
         removeFromCart,
         updateQuantity,
