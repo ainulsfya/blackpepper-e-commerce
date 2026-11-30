@@ -1,47 +1,30 @@
 import { useState } from "react";
-import { useCart } from "./CartContext"; // adjust path if CartContext is in ./context/CartContext
-
-export type CartProduct = {
-  name: string;
-  category: string;
-  size: string;
-  price: string;
-  image?: string;
-};
+import { useCart, type CartItem } from "./CartContext"; 
 
 type CartDrawerProps = {
-  mode: "cart" | "wishlist";
-  cart: Record<string, number>;
-  cartItems: CartProduct[];
-  wishlistItems: CartProduct[];
-  cartCount: number;
-  cartTotal: number;
-  onClose: () => void;
-  onUpdateQuantity: (product: CartProduct, change: number) => void;
-  onRemoveFromCart: (product: CartProduct) => void;
-  onClearCart: () => void;
-  onMoveWishlistToCart: (product: CartProduct) => void;
-  onToggleWishlist: (product: CartProduct) => void;
-  onBrowseCatalogue: () => void;
+  adminPath?: string;
+  onNavigate?: (path: string) => void;
+  onBrowseCatalogue?: () => void;
 };
 
 type CheckoutStep = "cart" | "checkout" | "completed";
 
 export default function CartDrawer({
-  mode,
-  cart,
-  cartItems,
-  wishlistItems,
-  cartCount,
-  cartTotal,
-  onClose,
-  onUpdateQuantity,
-  onRemoveFromCart,
-  onClearCart,
-  onMoveWishlistToCart,
-  onToggleWishlist,
+  adminPath = "/admin",
+  onNavigate,
   onBrowseCatalogue,
 }: CartDrawerProps) {
+  const {
+    cart,
+    totalItems,
+    totalPrice,
+    isOpen,
+    closeCart,
+    changeQuantity,
+    removeFromCart,
+    clearCart,
+  } = useCart();
+
   const [step, setStep] = useState<CheckoutStep>("cart");
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -51,28 +34,37 @@ export default function CartDrawer({
   const [checkoutError, setCheckoutError] = useState("");
   const [paidTotal, setPaidTotal] = useState(0);
 
-const {
-  cart: contextCart,
-  totalItems,
-  totalPrice,
-  isOpen,
-  closeCart,
-  changeQuantity,
-  removeFromCart,
-  clearCart,
-} = useCart();
+  if (!isOpen) return null;
 
-if (!isOpen) return null;
+  function goToAdminPage() {
+    setStep("cart");
+    closeCart();
+    if (onNavigate) {
+      onNavigate(adminPath);
+      return;
+    }
+    window.history.pushState({}, "", adminPath);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
 
-  // Group cart items by category (like Fruits / Juices / Salads in your mockup)
-  const groupedCartItems = cartItems.reduce<Record<string, CartProduct[]>>(
-    (groups, item) => {
-      if (!groups[item.category]) groups[item.category] = [];
-      groups[item.category].push(item);
-      return groups;
-    },
-    {}
-  );
+  function handleBrowse() {
+    setStep("cart");
+    closeCart();
+    if (onBrowseCatalogue) {
+      onBrowseCatalogue();
+      return;
+    }
+    const catalogueEl = document.getElementById("catalogue") || document.getElementById("products");
+    catalogueEl?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // Group cart items from useCart() by category
+  const groupedCartItems = cart.reduce<Record<string, CartItem[]>>((groups, item) => {
+    const cat = item.category || "Botanical Products";
+    if (!groups[cat]) groups[cat] = [];
+    groups[cat].push(item);
+    return groups;
+  }, {});
 
   async function handlePayNow(e: React.FormEvent) {
     e.preventDefault();
@@ -83,9 +75,15 @@ if (!isOpen) return null;
       return;
     }
 
+    if (cart.length === 0) {
+      setCheckoutError("Your cart is empty.");
+      return;
+    }
+
     setSubmitting(true);
 
-    const env = (import.meta as any).env ?? {};
+    const amountToCharge = Number(totalPrice.toFixed(2));
+    const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
     const supabaseUrl = env.VITE_SUPABASE_URL;
     const supabaseKey = env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
@@ -107,7 +105,10 @@ if (!isOpen) return null;
         body: JSON.stringify({
           customer_name: customerName.trim(),
           customer_email: customerEmail.trim(),
-          total_amount: Number(cartTotal.toFixed(2)),
+          delivery_address: deliveryAddress.trim(),
+          payment_method: paymentMethod,
+          items: cart,
+          total_amount: amountToCharge,
           status: "Pending",
         }),
       });
@@ -125,9 +126,8 @@ if (!isOpen) return null;
     }
 
     setSubmitting(false);
-
-    setPaidTotal(cartTotal);
-    onClearCart();
+    setPaidTotal(amountToCharge);
+    clearCart();
     setStep("completed");
   }
 
@@ -135,20 +135,20 @@ if (!isOpen) return null;
     <div
       role="presentation"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) onClose();
+        if (e.target === e.currentTarget) closeCart();
       }}
       style={styles.backdrop}
     >
       <aside role="dialog" aria-modal="true" style={styles.drawer}>
-        {/* STEP 3: COMPLETED SCREEN */}
-        {mode === "cart" && step === "completed" ? (
+        {step === "completed" ? (
+          /* STEP 3: COMPLETED SCREEN */
           <div style={styles.fullColumn}>
             <div style={styles.greenHeader}>
               <button
                 type="button"
                 onClick={() => {
                   setStep("cart");
-                  onClose();
+                  closeCart();
                 }}
                 style={styles.circleIconBtn}
                 aria-label="Close"
@@ -163,23 +163,28 @@ if (!isOpen) return null;
               <div style={styles.checkCircle}>
                 <span style={styles.checkMark}>✓</span>
               </div>
-              <h3 style={styles.completedHeading}>Payment Completed Successful</h3>
+              <h3 style={styles.completedHeading}>Payment Completed Successfully</h3>
               <p style={styles.completedSub}>
                 Your order of <strong>RM {paidTotal.toFixed(2)}</strong> has been placed.
               </p>
+
+              <button type="button" onClick={goToAdminPage} style={styles.amberFullBtn}>
+                VIEW ORDER IN ADMIN PAGE →
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
                   setStep("cart");
-                  onClose();
+                  closeCart();
                 }}
-                style={styles.greenFullBtn}
+                style={{ ...styles.greenFullBtn, marginTop: "10px" }}
               >
                 BACK TO STORE
               </button>
             </div>
           </div>
-        ) : mode === "cart" && step === "checkout" ? (
+        ) : step === "checkout" ? (
           /* STEP 2: CHECKOUT & PAYMENT SCREEN */
           <form onSubmit={handlePayNow} style={styles.fullColumn}>
             <div style={styles.checkoutTopBar}>
@@ -192,19 +197,19 @@ if (!isOpen) return null;
                 ←
               </button>
               <span style={styles.totalBillText}>
-                Total Bill : <strong style={{ color: "#d9822b" }}>RM {cartTotal.toFixed(2)}</strong>
+                Total Bill :{" "}
+                <strong style={{ color: "#d9822b" }}>RM {totalPrice.toFixed(2)}</strong>
               </span>
             </div>
 
             <div style={styles.scrollBody}>
-              {/* Store -> Home Address Route Card */}
               <div style={styles.routeCard}>
                 <div style={styles.routeRow}>
                   <span style={styles.routeDot}>🏪</span>
                   <div>
                     <strong style={styles.routeTitle}>Piperine Botanical Store</strong>
                     <p style={styles.routeSub}>
-                      {cartCount} {cartCount === 1 ? "Item" : "Items"} · Kuala Nerang, Kedah
+                      {totalItems} {totalItems === 1 ? "Item" : "Items"} · Kuala Nerang, Kedah
                     </p>
                   </div>
                 </div>
@@ -243,7 +248,6 @@ if (!isOpen) return null;
                 </div>
               </div>
 
-              {/* Payment Method Selector */}
               <div style={styles.paymentSection}>
                 <h3 style={styles.sectionLabel}>Payment Method</h3>
 
@@ -273,6 +277,12 @@ if (!isOpen) return null;
               </div>
 
               {checkoutError && <p style={styles.errorBanner}>{checkoutError}</p>}
+
+              <div style={{ marginTop: "12px", textAlign: "center" }}>
+                <button type="button" onClick={goToAdminPage} style={styles.adminTextLink}>
+                  Manage orders in Admin Page →
+                </button>
+              </div>
             </div>
 
             <div style={styles.bottomFooter}>
@@ -282,23 +292,21 @@ if (!isOpen) return null;
             </div>
           </form>
         ) : (
-          /* STEP 1: SHOPPING CART (OR WISHLIST) VIEW */
+          /* STEP 1: SHOPPING CART VIEW */
           <div style={styles.fullColumn}>
             <div style={styles.greenHeader}>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeCart}
                 style={styles.circleIconBtn}
                 aria-label="Back"
               >
                 ←
               </button>
-              <h2 style={styles.greenHeaderTitle}>
-                {mode === "cart" ? "Shopping Cart" : "Saved Wishlist"}
-              </h2>
+              <h2 style={styles.greenHeaderTitle}>Shopping Cart</h2>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={closeCart}
                 style={styles.circleIconBtn}
                 aria-label="Close"
               >
@@ -307,45 +315,7 @@ if (!isOpen) return null;
             </div>
 
             <div style={styles.scrollBody}>
-              {mode === "wishlist" ? (
-                wishlistItems.length === 0 ? (
-                  <div style={styles.emptyBox}>
-                    <p style={{ fontWeight: 600 }}>No saved products yet.</p>
-                    <button type="button" onClick={onBrowseCatalogue} style={styles.greenFullBtn}>
-                      Browse Catalogue
-                    </button>
-                  </div>
-                ) : (
-                  wishlistItems.map((item) => (
-                    <div key={item.name} style={styles.itemCard}>
-                      <img
-                        src={item.image || "/images/piperine-logo.png"}
-                        alt={item.name}
-                        style={styles.itemThumb}
-                      />
-                      <div style={{ flex: 1 }}>
-                        <strong style={styles.itemName}>{item.name}</strong>
-                        <div style={styles.itemPrice}>{item.price}</div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => onMoveWishlistToCart(item)}
-                        style={styles.moveBtn}
-                      >
-                        + Bag
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onToggleWishlist(item)}
-                        style={styles.trashBtn}
-                        aria-label="Remove"
-                      >
-                        🗑
-                      </button>
-                    </div>
-                  ))
-                )
-              ) : cartItems.length === 0 ? (
+              {cart.length === 0 ? (
                 <div style={styles.emptyBox}>
                   <p style={{ fontWeight: 600, fontSize: "16px", marginBottom: "6px" }}>
                     Your shopping cart is empty.
@@ -353,7 +323,7 @@ if (!isOpen) return null;
                   <p style={{ fontSize: "13px", color: "#6d6252", marginBottom: "18px" }}>
                     Explore our black pepper botanicals and add items to begin.
                   </p>
-                  <button type="button" onClick={onBrowseCatalogue} style={styles.greenFullBtn}>
+                  <button type="button" onClick={handleBrowse} style={styles.greenFullBtn}>
                     Browse Catalogue
                   </button>
                 </div>
@@ -361,79 +331,76 @@ if (!isOpen) return null;
                 Object.entries(groupedCartItems).map(([category, items]) => (
                   <div key={category} style={{ marginBottom: "18px" }}>
                     <div style={styles.categoryHeader}>{category}</div>
-                    {items.map((item) => {
-                      const qty = cart[item.name] || 1;
-                      return (
-                        <div key={item.name} style={styles.itemCard}>
-                          <img
-                            src={item.image || "/images/piperine-logo.png"}
-                            alt={item.name}
-                            style={styles.itemThumb}
-                          />
+                    {items.map((item) => (
+                      <div key={item.id} style={styles.itemCard}>
+                        <img
+                          src={item.image || "/images/piperine-logo.png"}
+                          alt={item.name}
+                          style={styles.itemThumb}
+                        />
 
-                          <div style={{ flex: 1, minWidth: 0 }}>
-                            <div style={styles.itemTopRow}>
-                              <strong style={styles.itemName}>{item.name}</strong>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={styles.itemTopRow}>
+                            <strong style={styles.itemName}>{item.name}</strong>
+                            <button
+                              type="button"
+                              onClick={() => removeFromCart(item.id)}
+                              style={styles.trashBtn}
+                              title="Remove item"
+                              aria-label={`Remove ${item.name}`}
+                            >
+                              🗑
+                            </button>
+                          </div>
+
+                          {item.size && <div style={styles.itemSize}>{item.size}</div>}
+
+                          <div style={styles.itemBottomRow}>
+                            <span style={styles.itemPrice}>
+                              RM {(item.price * item.quantity).toFixed(2)}
+                            </span>
+
+                            <div style={styles.stepper}>
                               <button
                                 type="button"
-                                onClick={() => onRemoveFromCart(item)}
-                                style={styles.trashBtn}
-                                title="Remove item"
-                                aria-label={`Remove ${item.name}`}
+                                onClick={() => changeQuantity(item.id, -1)}
+                                style={styles.stepBtn}
+                                aria-label="Decrease quantity"
                               >
-                                🗑
+                                −
                               </button>
-                            </div>
-
-                            {item.size && <div style={styles.itemSize}>{item.size}</div>}
-
-                            <div style={styles.itemBottomRow}>
-                              <span style={styles.itemPrice}>{item.price}</span>
-
-                              {/* Stepper [- 1 +] matching mockup */}
-                              <div style={styles.stepper}>
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateQuantity(item, -1)}
-                                  style={styles.stepBtn}
-                                  aria-label="Decrease quantity"
-                                >
-                                  −
-                                </button>
-                                <span style={styles.stepValue}>{qty}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => onUpdateQuantity(item, 1)}
-                                  style={styles.stepBtn}
-                                  aria-label="Increase quantity"
-                                >
-                                  +
-                                </button>
-                              </div>
+                              <span style={styles.stepValue}>{item.quantity}</span>
+                              <button
+                                type="button"
+                                onClick={() => changeQuantity(item.id, 1)}
+                                style={styles.stepBtn}
+                                aria-label="Increase quantity"
+                              >
+                                +
+                              </button>
                             </div>
                           </div>
                         </div>
-                      );
-                    })}
+                      </div>
+                    ))}
                   </div>
                 ))
               )}
             </div>
 
-            {/* Dual-Pill Bottom Bar matching mockup: [ Total: RM XX | (Bag Count) | Place Order ] */}
-            {mode === "cart" && cartItems.length > 0 && (
+            {cart.length > 0 && (
               <div style={styles.bottomFooter}>
                 <div style={styles.dualPillBar}>
                   <div style={styles.dualPillLeft}>
                     <span style={{ fontSize: "12px", opacity: 0.9 }}>Total:</span>{" "}
                     <strong style={{ color: "#ffd54f", fontSize: "15px" }}>
-                      RM {cartTotal.toFixed(2)}
+                      RM {totalPrice.toFixed(2)}
                     </strong>
                   </div>
 
-                  <div style={styles.centerBagBadge} title={`${cartCount} items in cart`}>
+                  <div style={styles.centerBagBadge} title={`${totalItems} items in cart`}>
                     <span style={styles.centerBagInner}>
-                      🛍 <small style={{ fontWeight: 700 }}>{cartCount}</small>
+                      🛍 <small style={{ fontWeight: 700 }}>{totalItems}</small>
                     </span>
                   </div>
 
@@ -786,6 +753,27 @@ const styles: Record<string, React.CSSProperties> = {
     letterSpacing: "0.04em",
     cursor: "pointer",
   },
+  amberFullBtn: {
+    width: "100%",
+    padding: "14px",
+    backgroundColor: "#d9822b",
+    color: "#ffffff",
+    border: "none",
+    borderRadius: "12px",
+    fontWeight: 700,
+    fontSize: "14px",
+    letterSpacing: "0.04em",
+    cursor: "pointer",
+  },
+  adminTextLink: {
+    background: "none",
+    border: "none",
+    color: "#2d5a27",
+    fontWeight: 600,
+    fontSize: "13px",
+    textDecoration: "underline",
+    cursor: "pointer",
+  },
   completedBody: {
     flex: 1,
     display: "flex",
@@ -817,23 +805,13 @@ const styles: Record<string, React.CSSProperties> = {
     color: "#1f241d",
   },
   completedSub: {
-    margin: "0 0 28px",
+    margin: "0 0 24px",
     fontSize: "14px",
     color: "#5f5648",
   },
   emptyBox: {
     textAlign: "center",
     padding: "48px 20px",
-  },
-  moveBtn: {
-    padding: "6px 10px",
-    backgroundColor: "#2d5a27",
-    color: "#fff",
-    border: "none",
-    borderRadius: "8px",
-    fontSize: "12px",
-    fontWeight: 600,
-    cursor: "pointer",
   },
   errorBanner: {
     marginTop: "10px",

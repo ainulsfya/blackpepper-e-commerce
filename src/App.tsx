@@ -4,9 +4,31 @@ import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminRoute from "./pages/admin/AdminRoute";
 import { getProductValueAdded } from "./productValueAdded";
+import { CartProvider, useCart } from "./context/CartContext";
 import CartDrawer from "./CartDrawer";
 
 
+
+function MainView() {
+  const { viewMode, openStore } = useCart();
+
+  if (viewMode === "admin") {
+    return (
+      <div>
+        <button type="button" onClick={openStore}>
+          ← Back to Store
+        </button>
+        <AdminApp />
+      </div>
+    );
+  }
+  return (
+    <>
+      {/* Your existing storefront UI */}
+      <CartDrawer />
+    </>
+  );
+}
 type Product = {
   name: string;
   category: string;
@@ -29,7 +51,15 @@ type ChatMessage = {
   text: string;
 };
 
-
+function StorefrontContent() {
+  const { addToCart, openCart, totalItems } = useCart();
+  return (
+    <>
+      {/* Your existing pages/components */}
+      <CartDrawer adminPath="/admin" />
+    </>
+  );
+}
 const categories = [
   { name: "F&B", description: "Honey, tea & pepper candy", number: "01" },
   { name: "Personal Care", description: "Oils, scrubs & artisan soap", number: "02" },
@@ -592,6 +622,16 @@ function App() {
       </AdminRoute>
     );
   }
+  return (
+    <CartProvider>
+      <StorefrontContent />
+    </CartProvider>
+  );
+  return (
+    <CartProvider>
+      <MainView />
+    </CartProvider>
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All");
   const [cart, setCart] = useState<Record<string, number>>(() => {

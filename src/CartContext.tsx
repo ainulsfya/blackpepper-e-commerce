@@ -1,9 +1,12 @@
 import { createContext, useContext, useEffect, useState } from "react";
-type CartProductInput = {
+
+export type CartProductInput = {
   id: string;
   name: string;
   price: number | string;
   image?: string;
+  category?: string;
+  size?: string;
 };
 
 export type CartItem = {
@@ -11,38 +14,38 @@ export type CartItem = {
   name: string;
   price: number;
   image?: string;
+  category?: string;
+  size?: string;
   quantity: number;
 };
+
+type ViewMode = "store" | "admin";
 
 type CartContextType = {
   cart: CartItem[];
   totalItems: number;
+  totalPrice: number;
+  isOpen: boolean;
+  viewMode: ViewMode;
+  setStep: (step: ViewMode) => void;
+  openCart: () => void;
+  closeCart: () => void;
+  openAdmin: () => void;
+  openStore: () => void;
   addToCart: (product: CartProductInput) => void;
   removeFromCart: (id: string) => void;
   updateQuantity: (id: string, quantity: number) => void;
+  changeQuantity: (id: string, delta: number) => void;
   clearCart: () => void;
-  totalPrice: number;
-  isOpen: boolean;
-  closeCart: () => void;
-  changeQuantity: (id: string, quantity: number) => void; 
-
 };
-
-const {
-  cart: contextCart,
-  totalItems,
-  totalPrice,
-  isOpen,
-  closeCart,
-  changeQuantity,
-  removeFromCart,
-  clearCart,
-} = useCart();
 
 const CartContext = createContext<CartContextType | null>(null);
 const STORAGE_KEY = "piperine_cart";
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>("store");
+
   const [cart, setCart] = useState<CartItem[]>(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -60,7 +63,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart]);
 
+  const openCart = () => setIsOpen(true);
+  const closeCart = () => setIsOpen(false);
+  const openAdmin = () => {
+    setIsOpen(false);
+    setViewMode("admin");
+  };
+  const openStore = () => setViewMode("store");
+
   const addToCart = (product: CartProductInput) => {
+    const numericPrice = Number(product.price) || 0;
+
     setCart((prev) => {
       const existing = prev.find((item) => item.id === product.id);
       if (existing) {
@@ -75,8 +88,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         {
           id: product.id,
           name: product.name,
-          price: Number(product.price),
+          price: numericPrice,
           image: product.image,
+          category: product.category || "Botanical Products",
+          size: product.size,
           quantity: 1,
         },
       ];
@@ -97,9 +112,33 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     );
   };
 
+  const changeQuantity = (id: string, deltaOrQty: number) => {
+    setCart((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (!target) return prev;
+
+      const nextQty =
+        deltaOrQty === 1 || deltaOrQty === -1
+          ? target.quantity + deltaOrQty
+          : deltaOrQty;
+
+      if (nextQty <= 0) {
+        return prev.filter((item) => item.id !== id);
+      }
+
+      return prev.map((item) =>
+        item.id === id ? { ...item, quantity: nextQty } : item
+      );
+    });
+  };
+
   const clearCart = () => setCart([]);
 
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+  const totalPrice = cart.reduce(
+    (sum, item) => sum + Number(item.price || 0) * item.quantity,
+    0
+  );
 
   return (
     <CartContext.Provider
@@ -108,12 +147,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         totalItems,
         totalPrice,
         isOpen,
+        viewMode,
+        openCart,
         closeCart,
-        changeQuantity,
+        openAdmin,
+        openStore,
         addToCart,
         removeFromCart,
         updateQuantity,
+        changeQuantity,
         clearCart,
+        setStep: setViewMode,
       }}
     >
       {children}
