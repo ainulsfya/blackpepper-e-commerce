@@ -1,148 +1,109 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { useState } from "react";
 
-export type CartProductInput = {
-  id: string;
-  name: string;
-  price: number | string;
-  image?: string;
+type ProductHoverCardProps = {
+  productId: string;
+  productName: string;
+  imageSrc: string;
+  secondaryImageSrc?: string;
+  price: number;
   category?: string;
   size?: string;
+  onAddToCart: () => void;
+  onSelectProduct?: () => void;
 };
 
-export type CartItem = {
-  id: string;
-  name: string;
-  price: number;
-  image?: string;
-  category: string;
-  size: string;
-  quantity: number;
-};
+export default function ProductHoverCard({
+  productName,
+  imageSrc,
+  secondaryImageSrc,
+  price,
+  category,
+  size,
+  onAddToCart,
+  onSelectProduct,
+}: ProductHoverCardProps) {
+  const [hovered, setHovered] = useState(false);
+  const [addedFeedback, setAddedFeedback] = useState(false);
 
-type CartContextType = {
-  cart: CartItem[];
-  totalItems: number;
-  totalPrice: number;
-  isOpen: boolean;
-  openCart: () => void;
-  closeCart: () => void;
-  addToCart: (product: CartProductInput) => void;
-  removeFromCart: (id: string) => void;
-  updateQuantity: (id: string, quantity: number) => void;
-  changeQuantity: (id: string, delta: number) => void;
-  clearCart: () => void;
-};
+  const activeImage =
+    hovered && secondaryImageSrc ? secondaryImageSrc : imageSrc;
 
-const CartContext = createContext<CartContextType | null>(null);
-const STORAGE_KEY = "piperine_cart";
-
-const parsePrice = (val: number | string) => {
-  if (typeof val === "number") return Number.isFinite(val) ? val : 0;
-  const cleaned = parseFloat(val.replace(/[^0-9.]/g, ""));
-  return Number.isFinite(cleaned) ? cleaned : 0;
-};
-
-export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const [cart, setCart] = useState<CartItem[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      const parsed = saved ? JSON.parse(saved) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
-    } catch {
-      // Ignore storage quota errors
-    }
-  }, [cart]);
-
-  const addToCart = (product: CartProductInput) => {
-    const numericPrice = parsePrice(product.price);
-    setCart((prev) => {
-      const existing = prev.find((item) => item.id === product.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === product.id
-            ? { ...item, quantity: item.quantity + 1 }
-            : item
-        );
-      }
-      return [
-        ...prev,
-        {
-          id: product.id,
-          name: product.name,
-          price: numericPrice,
-          image: product.image,
-          category: product.category || "Piperine Botanicals",
-          size: product.size || "Standard",
-          quantity: 1,
-        },
-      ];
-    });
+  const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    onAddToCart();
+    setAddedFeedback(true);
+    window.setTimeout(() => setAddedFeedback(false), 900);
   };
-
-  const removeFromCart = (id: string) => {
-    setCart((prev) => prev.filter((item) => item.id !== id));
-  };
-
-  const updateQuantity = (id: string, quantity: number) => {
-    if (quantity <= 0) {
-      removeFromCart(id);
-      return;
-    }
-    setCart((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, quantity } : item))
-    );
-  };
-
-  const changeQuantity = (id: string, delta: number) => {
-    setCart((prev) =>
-      prev
-        .map((item) =>
-          item.id === id ? { ...item, quantity: item.quantity + delta } : item
-        )
-        .filter((item) => item.quantity > 0)
-    );
-  };
-
-  const clearCart = () => setCart([]);
-
-  const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
-  const totalPrice = cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
   return (
-    <CartContext.Provider
-      value={{
-        cart,
-        totalItems,
-        totalPrice,
-        isOpen,
-        openCart: () => setIsOpen(true),
-        closeCart: () => setIsOpen(false),
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        changeQuantity,
-        clearCart,
+    <article
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onClick={onSelectProduct}
+      style={{
+        border: "1px solid #e7decb",
+        borderRadius: "14px",
+        padding: "14px",
+        backgroundColor: "#ffffff",
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        gap: "12px",
+        cursor: onSelectProduct ? "pointer" : "default",
       }}
     >
-      {children}
-    </CartContext.Provider>
-  );
-}
+      <div
+        style={{
+          width: "100%",
+          aspectRatio: "4 / 3",
+          borderRadius: "10px",
+          overflow: "hidden",
+          backgroundColor: "#f6f0e4",
+        }}
+      >
+        <img
+          src={activeImage || "/images/piperine-logo.png"}
+          alt={productName}
+          style={{
+            width: "100%",
+            height: "100%",
+            objectFit: "cover",
+            display: "block",
+          }}
+        />
+      </div>
 
-export function useCart() {
-  const ctx = useContext(CartContext);
-  if (!ctx) {
-    throw new Error("useCart must be used inside CartProvider");
-  }
-  return ctx;
+      <div>
+        {category && (
+          <small style={{ color: "#6d6252", display: "block" }}>
+            {category}
+          </small>
+        )}
+        <h3 style={{ margin: "4px 0", fontSize: "16px" }}>{productName}</h3>
+        {size && (
+          <small style={{ color: "#7a7060", display: "block" }}>{size}</small>
+        )}
+        <strong style={{ color: "#2d5a27", fontSize: "15px" }}>
+          RM {Number(price || 0).toFixed(2)}
+        </strong>
+      </div>
+
+      <button
+        type="button"
+        onClick={handleAddClick}
+        style={{
+          width: "100%",
+          padding: "10px 14px",
+          borderRadius: "10px",
+          border: "none",
+          backgroundColor: "#2d5a27",
+          color: "#ffffff",
+          fontWeight: 700,
+          cursor: "pointer",
+        }}
+      >
+        {addedFeedback ? "✓ Added" : "Add to Cart"}
+      </button>
+    </article>
+  );
 }

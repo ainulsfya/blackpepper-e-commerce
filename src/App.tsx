@@ -946,7 +946,7 @@ function StorefrontView() {
             onBack={() => returnHome()}
             onChoose={(product) => {
               returnHome("catalogue");
-              setSelectedProduct(product);
+              handleAddToCart(product, true);
             }}
           />
         ) : (
