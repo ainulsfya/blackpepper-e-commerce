@@ -1,16 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useCart, type CartItem } from "./CartContext";
 
 type CartDrawerProps = {
   adminPath?: string;
+  initialStep?: "cart" | "checkout";
   onNavigate?: (path: string) => void;
   onBrowseCatalogue?: () => void;
 };
 
-type CheckoutStep = "cart" | "checkout" | "completed";
+type DrawerStep = "cart" | "checkout" | "completed";
 
 export default function CartDrawer({
   adminPath = "/admin",
+  initialStep = "cart",
   onNavigate,
   onBrowseCatalogue,
 }: CartDrawerProps) {
@@ -25,7 +27,7 @@ export default function CartDrawer({
     clearCart,
   } = useCart();
 
-  const [step, setStep] = useState<CheckoutStep>("cart");
+  const [step, setStep] = useState<DrawerStep>(initialStep);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
@@ -34,7 +36,19 @@ export default function CartDrawer({
   const [checkoutError, setCheckoutError] = useState("");
   const [paidTotal, setPaidTotal] = useState(0);
 
+  useEffect(() => {
+    if (isOpen) {
+      setStep(initialStep);
+      setCheckoutError("");
+    }
+  }, [isOpen, initialStep]);
+
   if (!isOpen) return null;
+
+  function handleClose() {
+    setStep("cart");
+    closeCart();
+  }
 
   function goToAdminPage() {
     setStep("cart");
@@ -134,7 +148,7 @@ export default function CartDrawer({
     <div
       role="presentation"
       onMouseDown={(e) => {
-        if (e.target === e.currentTarget) closeCart();
+        if (e.target === e.currentTarget) handleClose();
       }}
       style={styles.backdrop}
     >
@@ -144,10 +158,7 @@ export default function CartDrawer({
             <div style={styles.greenHeader}>
               <button
                 type="button"
-                onClick={() => {
-                  setStep("cart");
-                  closeCart();
-                }}
+                onClick={handleClose}
                 style={styles.circleIconBtn}
                 aria-label="Close"
               >
@@ -172,10 +183,7 @@ export default function CartDrawer({
 
               <button
                 type="button"
-                onClick={() => {
-                  setStep("cart");
-                  closeCart();
-                }}
+                onClick={handleClose}
                 style={{ ...styles.greenFullBtn, marginTop: "10px" }}
               >
                 BACK TO STORE
@@ -293,7 +301,7 @@ export default function CartDrawer({
             <div style={styles.greenHeader}>
               <button
                 type="button"
-                onClick={closeCart}
+                onClick={handleClose}
                 style={styles.circleIconBtn}
                 aria-label="Back"
               >
@@ -302,7 +310,7 @@ export default function CartDrawer({
               <h2 style={styles.greenHeaderTitle}>Shopping Cart</h2>
               <button
                 type="button"
-                onClick={closeCart}
+                onClick={handleClose}
                 style={styles.circleIconBtn}
                 aria-label="Close"
               >

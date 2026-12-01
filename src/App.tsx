@@ -592,6 +592,9 @@ function StorefrontView() {
     viewMode,
   } = useCart();
 
+
+  
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All");
   const [wishlist, setWishlist] = useState<string[]>(() => {
