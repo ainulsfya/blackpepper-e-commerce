@@ -565,7 +565,13 @@ function ProductFinder({
 
 function AdminView() {
   const { openStore } = useCart();
-  const pathname = window.location.pathname;
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+
+  useEffect(() => {
+    const handlePopState = () => setPathname(window.location.pathname);
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   if (pathname === "/admin/dashboard") {
     return (
@@ -573,13 +579,20 @@ function AdminView() {
         <AdminDashboard
           onLogout={() => {
             openStore();
+            setPathname("/");
           }}
         />
       </AdminRoute>
     );
   }
 
-  return <AdminLogin />;
+  return (
+    <AdminLogin
+      onLoginSuccess={() => {
+        setPathname("/admin/dashboard");
+      }}
+    />
+  );
 }
 
 function StorefrontView() {
