@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useCart, type CartItem } from "./CartContext"; 
+import { useCart, type CartItem } from "./CartContext";
 
 type CartDrawerProps = {
   adminPath?: string;
@@ -23,6 +23,7 @@ export default function CartDrawer({
     changeQuantity,
     removeFromCart,
     clearCart,
+    openAdmin,
   } = useCart();
 
   const [step, setStep] = useState<CheckoutStep>("cart");
@@ -39,6 +40,7 @@ export default function CartDrawer({
   function goToAdminPage() {
     setStep("cart");
     closeCart();
+    openAdmin();
     if (onNavigate) {
       onNavigate(adminPath);
       return;
@@ -58,7 +60,6 @@ export default function CartDrawer({
     catalogueEl?.scrollIntoView({ behavior: "smooth" });
   }
 
-  // Group cart items from useCart() by category
   const groupedCartItems = cart.reduce<Record<string, CartItem[]>>((groups, item) => {
     const cat = item.category || "Botanical Products";
     if (!groups[cat]) groups[cat] = [];
@@ -141,7 +142,6 @@ export default function CartDrawer({
     >
       <aside role="dialog" aria-modal="true" style={styles.drawer}>
         {step === "completed" ? (
-          /* STEP 3: COMPLETED SCREEN */
           <div style={styles.fullColumn}>
             <div style={styles.greenHeader}>
               <button
@@ -185,7 +185,6 @@ export default function CartDrawer({
             </div>
           </div>
         ) : step === "checkout" ? (
-          /* STEP 2: CHECKOUT & PAYMENT SCREEN */
           <form onSubmit={handlePayNow} style={styles.fullColumn}>
             <div style={styles.checkoutTopBar}>
               <button
@@ -292,7 +291,6 @@ export default function CartDrawer({
             </div>
           </form>
         ) : (
-          /* STEP 1: SHOPPING CART VIEW */
           <div style={styles.fullColumn}>
             <div style={styles.greenHeader}>
               <button

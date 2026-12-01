@@ -63,6 +63,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
   }, [cart]);
 
+  
   const openCart = () => setIsOpen(true);
   const closeCart = () => setIsOpen(false);
   const openAdmin = () => {

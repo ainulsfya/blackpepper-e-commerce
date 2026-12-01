@@ -7,67 +7,6 @@ import { getProductValueAdded } from "./productValueAdded";
 import { CartProvider, useCart } from "./CartContext";
 import CartDrawer from "./CartDrawer";
 
-function AdminSection() {
-  const { openStore } = useCart();
-  const [unauthorized, setUnauthorized] = useState(false);
-
-  return (
-    <div>
-      <button type="button" onClick={openStore}>
-        ← Back to Store
-      </button>
-
-      <AdminRoute onUnauthorized={() => setUnauthorized(true)}>
-        <AdminDashboard />
-      </AdminRoute>
-
-      {unauthorized && <AdminLogin />}
-    </div>
-  );
-}
-  const { openStore } = useCart();
-  const [unauthorized, setUnauthorized] = useState(false);
-
-  return (
-    <div>
-      <button type="button" onClick={openStore}>
-        ← Back to Store
-      </button>
-
-      <AdminRoute onUnauthorized={() => setUnauthorized(true)}>
-        <AdminDashboard />
-      </AdminRoute>
-
-      {unauthorized && <AdminLogin />}
-    </div>
-  );
-}
-
-function MainView() {
-  const { viewMode } = useCart();
-
-  if (viewMode === "admin") {
-    return <AdminSection />;
-  }
-
-
-}
-
-
-      <div>
-        <button type="button" onClick={openStore}>
-          ← Back to Store
-        </button>
-        <AdminApp />
-      </div>
-    
-  return (
-    <>
-      {/* Your existing storefront UI */}
-      <CartDrawer />
-    </>
-  );
-
 type Product = {
   name: string;
   category: string;
@@ -90,15 +29,6 @@ type ChatMessage = {
   text: string;
 };
 
-function StorefrontContent() {
-  const { addToCart, openCart, totalItems } = useCart();
-  return (
-    <>
-      {/* Your existing pages/components */}
-      <CartDrawer adminPath="/admin" />
-    </>
-  );
-}
 const categories = [
   { name: "F&B", description: "Honey, tea & pepper candy", number: "01" },
   { name: "Personal Care", description: "Oils, scrubs & artisan soap", number: "02" },
@@ -633,53 +563,37 @@ function ProductFinder({
   );
 }
 
-function App() {
-  const [pathname, setPathname] = useState(() => window.location.pathname);
-
-  useEffect(() => {
-    const handlePopState = () => {
-      setPathname(window.location.pathname);
-    };
-
-    window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
-  }, []);
-
-  if (pathname === "/admin") {
-    return <AdminLogin />;
-  }
+function AdminView() {
+  const { openStore } = useCart();
+  const pathname = window.location.pathname;
 
   if (pathname === "/admin/dashboard") {
     return (
       <AdminRoute>
         <AdminDashboard
           onLogout={() => {
-            window.history.pushState({}, "", "/admin");
-            setPathname("/admin");
+            openStore();
           }}
         />
       </AdminRoute>
     );
   }
-  return (
-    <CartProvider>
-      <StorefrontContent />
-    </CartProvider>
-  );
-  return (
-    <CartProvider>
-      <MainView />
-    </CartProvider>
-  );
+
+  return <AdminLogin />;
+}
+
+function StorefrontView() {
+  const {
+    cart,
+    totalItems,
+    addToCart: addItemToContextCart,
+    openCart,
+    openAdmin,
+    viewMode,
+  } = useCart();
+
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState("All");
-  const [cart, setCart] = useState<Record<string, number>>(() => {
-    try {
-      return JSON.parse(localStorage.getItem("piperine-cart") || "{}");
-    } catch {
-      return {};
-    }
-  });
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
       return JSON.parse(localStorage.getItem("piperine-wishlist") || "[]");
@@ -687,11 +601,12 @@ function App() {
       return [];
     }
   });
-  const [shoppingPanel, setShoppingPanel] = useState<"cart" | "wishlist" | null>(null);
+  const [shoppingPanel, setShoppingPanel] = useState<"wishlist" | null>(null);
   const [productVideos, setProductVideos] = useState<Record<string, string>>({});
   const [messageSent, setMessageSent] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [finderOpen, setFinderOpen] = useState(window.location.hash === "#product-finder");
+
   const filtered = useMemo(
     () =>
       activeCategory === "All"
@@ -700,16 +615,14 @@ function App() {
     [activeCategory],
   );
   const featured = products.filter((product) => product.featured);
-  const cartCount = Object.values(cart).reduce((total, quantity) => total + quantity, 0);
-  const cartItems = products.filter((product) => cart[product.name]);
   const wishlistItems = products.filter((product) => wishlist.includes(product.name));
-  const cartTotal = cartItems.reduce(
-    (total, product) => total + Number(product.price.replace(/[^\d.]/g, "")) * cart[product.name],
-    0,
-  );
 
-  useEffect(() => {
-    localStorage.setItem("piperine-cart", JSON.stringify(cart));
+  const cartQuantityMap = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const item of cart) {
+      map[item.name] = item.quantity;
+    }
+    return map;
   }, [cart]);
 
   useEffect(() => {
@@ -778,23 +691,19 @@ function App() {
     });
   };
 
-  const addToCart = (product: Product) => {
-    setCart((current) => ({
-      ...current,
-      [product.name]: (current[product.name] || 0) + 1,
-    }));
-  };
-
-  const updateCartQuantity = (product: Product, change: number) => {
-    setCart((current) => {
-      const nextQuantity = (current[product.name] || 0) + change;
-      if (nextQuantity <= 0) {
-        const next = { ...current };
-        delete next[product.name];
-        return next;
-      }
-      return { ...current, [product.name]: nextQuantity };
-    });
+  const handleAddToCart = (product: Product, shouldOpenDrawer = true) => {
+    const numericPrice = Number(product.price.replace(/[^\d.]/g, "")) || 0;
+    addItemToContextCart(
+      {
+        id: product.name.toLowerCase().replace(/\s+/g, "-"),
+        name: product.name,
+        price: numericPrice,
+        image: product.image,
+        category: product.category,
+        size: product.size,
+      },
+      shouldOpenDrawer,
+    );
   };
 
   const toggleWishlist = (product: Product) => {
@@ -805,837 +714,817 @@ function App() {
     );
   };
 
-  return (
-    <main>
-      <header className="nav-shell">
-        <button
-          className="brand brand-button"
-          onClick={() => returnHome()}
-          aria-label="Piperine home"
-        >
-          <span className="brand-mark brand-logo">
-            <img src="/images/piperine-logo.png" alt="" />
-          </span>
-          <span className="brand-lockup">
-            <b>PIPERINE</b>
-            <small>PRECISION HEALING THROUGH PIPERINE</small>
-          </span>
-        </button>
-        <nav className={menuOpen ? "nav-links open" : "nav-links"} aria-label="Main navigation">
-          {[
-            { label: "Home", id: "home" },
-            { label: "Featured", id: "featured" },
-            { label: "Catalogue", id: "catalogue" },
-            { label: "Reviews", id: "reviews" },
-            { label: "Contact", id: "contact" },
-          ].map((item) => (
-            <button key={item.id} onClick={() => scrollTo(item.id)}>
-              {item.label}
-            </button>
-          ))}
-        </nav>
-        <div className="nav-actions">
-          <button
-            className="nav-icon-button finder-icon-button"
-            onClick={openFinder}
-            aria-label="Open product recommendations and search"
-            title="Product recommendations"
-          >
-            <Icon name="search" />
-          </button>
-          <button
-            className="nav-icon-button wishlist-button"
-            aria-label={`${wishlist.length} products in wishlist`}
-            onClick={() => setShoppingPanel("wishlist")}
-          >
-            <Icon name="heart" />
-            {wishlist.length > 0 && <span>{wishlist.length}</span>}
-          </button>
-          <button
-            className="cart-button"
-            aria-label={`${cartCount} items in cart`}
-            onClick={() => setShoppingPanel("cart")}
-          >
-            <Icon name="bag" />
-            <span>{cartCount}</span>
-          </button>
-          <button
-            className="menu-button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            aria-label="Toggle menu"
-          >
-            <Icon name={menuOpen ? "close" : "menu"} />
-          </button>
-        </div>
-      </header>
-
-      {shoppingPanel && (
-        <div
-          className="shopping-panel-backdrop"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setShoppingPanel(null);
+  if (viewMode === "admin") {
+    return (
+      <>
+        <AdminView />
+        <CartDrawer
+          adminPath="/admin"
+          onNavigate={(path) => {
+            if (path === "/admin") openAdmin();
           }}
-        >
-          <aside
-            className="shopping-panel"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="shopping-panel-title"
-          >
-            <div className="shopping-panel-header">
-              <div>
-                <p className="eyebrow">
-                  {shoppingPanel === "cart" ? "Your selection" : "Saved items"}
-                </p>
-                <h2 id="shopping-panel-title">
-                  {shoppingPanel === "cart" ? "Shopping bag" : "Wishlist"}
-                </h2>
-              </div>
-              <button onClick={() => setShoppingPanel(null)} aria-label="Close panel">
-                <Icon name="close" />
-              </button>
-            </div>
+          onBrowseCatalogue={() => scrollTo("catalogue")}
+        />
+      </>
+    );
+  }
 
-            <div className="shopping-panel-items">
-              {(shoppingPanel === "cart" ? cartItems : wishlistItems).length === 0 ? (
-                <div className="shopping-empty">
-                  <Icon name={shoppingPanel === "cart" ? "bag" : "heart"} />
-                  <h3>
-                    {shoppingPanel === "cart" ? "Your bag is empty." : "No saved products yet."}
-                  </h3>
-                  <p>
-                    Browse the catalogue and{" "}
-                    {shoppingPanel === "cart" ? "add something purposeful" : "save your favourites"}
-                    .
-                  </p>
-                  <button
-                    className="primary-btn"
-                    onClick={() => {
-                      setShoppingPanel(null);
-                      scrollTo("catalogue");
-                    }}
-                  >
-                    Browse catalogue <Icon name="arrow" />
-                  </button>
+  return (
+    <>
+      <main>
+        <header className="nav-shell">
+          <button
+            className="brand brand-button"
+            onClick={() => returnHome()}
+            aria-label="Piperine home"
+          >
+            <span className="brand-mark brand-logo">
+              <img src="/images/piperine-logo.png" alt="" />
+            </span>
+            <span className="brand-lockup">
+              <b>PIPERINE</b>
+              <small>PRECISION HEALING THROUGH PIPERINE</small>
+            </span>
+          </button>
+          <nav className={menuOpen ? "nav-links open" : "nav-links"} aria-label="Main navigation">
+            {[
+              { label: "Home", id: "home" },
+              { label: "Featured", id: "featured" },
+              { label: "Catalogue", id: "catalogue" },
+              { label: "Reviews", id: "reviews" },
+              { label: "Contact", id: "contact" },
+            ].map((item) => (
+              <button key={item.id} onClick={() => scrollTo(item.id)}>
+                {item.label}
+              </button>
+            ))}
+          </nav>
+          <div className="nav-actions">
+            <button
+              className="nav-icon-button finder-icon-button"
+              onClick={openFinder}
+              aria-label="Open product recommendations and search"
+              title="Product recommendations"
+            >
+              <Icon name="search" />
+            </button>
+            <button
+              className="nav-icon-button wishlist-button"
+              aria-label={`${wishlist.length} products in wishlist`}
+              onClick={() => setShoppingPanel("wishlist")}
+            >
+              <Icon name="heart" />
+              {wishlist.length > 0 && <span>{wishlist.length}</span>}
+            </button>
+            <button
+              className="cart-button"
+              aria-label={`${totalItems} items in cart`}
+              onClick={openCart}
+            >
+              <Icon name="bag" />
+              <span>{totalItems}</span>
+            </button>
+            <button
+              className="menu-button"
+              onClick={() => setMenuOpen(!menuOpen)}
+              aria-label="Toggle menu"
+            >
+              <Icon name={menuOpen ? "close" : "menu"} />
+            </button>
+          </div>
+        </header>
+
+        {shoppingPanel === "wishlist" && (
+          <div
+            className="shopping-panel-backdrop"
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setShoppingPanel(null);
+            }}
+          >
+            <aside
+              className="shopping-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="shopping-panel-title"
+            >
+              <div className="shopping-panel-header">
+                <div>
+                  <p className="eyebrow">Saved items</p>
+                  <h2 id="shopping-panel-title">Wishlist</h2>
                 </div>
-              ) : (
-                (shoppingPanel === "cart" ? cartItems : wishlistItems).map((product) => (
-                  <article className="shopping-line-item" key={product.name}>
-                    <div className="shopping-line-media">
-                      <ProductMedia product={product} />
-                    </div>
-                    <div>
-                      <small>{product.category}</small>
-                      <h3>{product.name}</h3>
-                      <strong>{product.price}</strong>
-                      {shoppingPanel === "cart" ? (
-                        <div className="quantity-control" aria-label={`${product.name} quantity`}>
-                          <button
-                            onClick={() => updateCartQuantity(product, -1)}
-                            aria-label={`Remove one ${product.name}`}
-                          >
-                            −
-                          </button>
-                          <span>{cart[product.name]}</span>
-                          <button
-                            onClick={() => updateCartQuantity(product, 1)}
-                            aria-label={`Add one more ${product.name}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      ) : (
+                <button onClick={() => setShoppingPanel(null)} aria-label="Close panel">
+                  <Icon name="close" />
+                </button>
+              </div>
+
+              <div className="shopping-panel-items">
+                {wishlistItems.length === 0 ? (
+                  <div className="shopping-empty">
+                    <Icon name="heart" />
+                    <h3>No saved products yet.</h3>
+                    <p>Browse the catalogue and save your favourites.</p>
+                    <button
+                      className="primary-btn"
+                      onClick={() => {
+                        setShoppingPanel(null);
+                        scrollTo("catalogue");
+                      }}
+                    >
+                      Browse catalogue <Icon name="arrow" />
+                    </button>
+                  </div>
+                ) : (
+                  wishlistItems.map((product) => (
+                    <article className="shopping-line-item" key={product.name}>
+                      <div className="shopping-line-media">
+                        <ProductMedia product={product} />
+                      </div>
+                      <div>
+                        <small>{product.category}</small>
+                        <h3>{product.name}</h3>
+                        <strong>{product.price}</strong>
                         <button
                           className="move-to-cart"
                           onClick={() => {
-                            addToCart(product);
+                            handleAddToCart(product, true);
                             toggleWishlist(product);
+                            setShoppingPanel(null);
                           }}
                         >
                           Move to bag
                         </button>
-                      )}
-                    </div>
-                    <button
-                      className="line-remove"
-                      onClick={() =>
-                        shoppingPanel === "cart"
-                          ? setCart((current) => {
-                              const next = { ...current };
-                              delete next[product.name];
-                              return next;
-                            })
-                          : toggleWishlist(product)
-                      }
-                      aria-label={`Remove ${product.name}`}
-                    >
-                      <Icon name="close" />
-                    </button>
-                  </article>
-                ))
-              )}
-            </div>
-
-            {shoppingPanel === "cart" && cartItems.length > 0 && (
-              
-              <div className="shopping-panel-footer">
-                <div>
-                  <span>Subtotal</span>
-                  <strong>RM {cartTotal.toFixed(2)}</strong>
-                </div>
-                <a
-                  className="primary-btn"
-                  href={`https://wa.me/?text=${encodeURIComponent(
-                    `Hello Piperine, I would like to order:\n${cartItems
-                      .map((product) => `${cart[product.name]} × ${product.name}`)
-                      .join("\n")}\nSubtotal: RM ${cartTotal.toFixed(2)}`,
-                  )}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Order via WhatsApp <Icon name="arrow" />
-                </a>
-                <button className="clear-bag" onClick={() => setCart({})}>
-                  Clear bag
-                </button>
+                      </div>
+                      <button
+                        className="line-remove"
+                        onClick={() => toggleWishlist(product)}
+                        aria-label={`Remove ${product.name}`}
+                      >
+                        <Icon name="close" />
+                      </button>
+                    </article>
+                  ))
+                )}
               </div>
-            )}
-          </aside>
-        </div>
-      )}
-      <section id="featured" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
-        <h2>Featured Products</h2>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-            gap: "20px",
-            marginTop: "20px",
-          }}
-        >
-          {featured.map((product) => (
-            <ProductHoverCard
-              key={product.name}
-              productId={product.name.toLowerCase().replace(/\s+/g, "-")}
-              productName={product.name}
-              imageSrc={product.image || ""}
-              price={Number(product.price.replace(/[^\d.]/g, ""))}
-              onAddToCart={() => addToCart(product)}
-            />
-          ))}
-        </div>
-      </section>
+            </aside>
+          </div>
+        )}
 
-      <section id="catalogue" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "24px" }}>
-          {["All", ...categories.map((c) => c.name)].map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setActiveCategory(cat)}
-              style={{
-                padding: "8px 14px",
-                borderRadius: "999px",
-                border: "1px solid #244723",
-                backgroundColor: activeCategory === cat ? "#244723" : "transparent",
-                color: activeCategory === cat ? "#ffffff" : "#244723",
-                cursor: "pointer",
-                fontWeight: 600,
-              }}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-
-        <h2>{catalogueContent[activeCategory]?.title || "Catalogue"}</h2>
-        <p>{catalogueContent[activeCategory]?.subtitle}</p>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-            gap: "20px",
-            marginTop: "20px",
-          }}
-        >
-          {filtered.map((product) => (
-            <ProductHoverCard
-              key={product.name}
-              productId={product.name.toLowerCase().replace(/\s+/g, "-")}
-              productName={product.name}
-              imageSrc={product.image || ""}
-              price={Number(product.price.replace(/[^\d.]/g, ""))}
-              onAddToCart={() => addToCart(product)}
-            />
-          ))}
-        </div>
-      </section>
-
-      {finderOpen ? (
-        <ProductFinder
-          onBack={() => returnHome()}
-          onChoose={(product) => {
-            returnHome("catalogue");
-            setSelectedProduct(product);
-          }}
-        />
-      ) : (
-        <>
-          <section id="home" className="hero">
-            <div className="hero-spice spice-a">
-              ● · ●<br />· ● ● ·
-            </div>
-            <div className="hero-spice spice-b">
-              ●<br />● · ●
-            </div>
-            <div className="hero-copy">
-              <p className="eyebrow">Botanical wellness · Kuala Nerang, Kedah</p>
-              <h1>
-                Precision healing.
-                <br />
-                <em>Powered by piperine.</em>
-              </h1>
-              <p className="hero-intro">
-                Discover purposeful everyday wellness made with locally grown black pepper. From
-                nourishing pantry staples to personal care, Piperine brings the precision of nature
-                into every ritual.
-              </p>
-              <div className="hero-actions">
-                <button className="primary-btn" onClick={() => scrollTo("catalogue")}>
-                  Explore catalogue <Icon name="arrow" />
-                </button>
-                <button className="text-btn" onClick={() => scrollTo("reviews")}>
-                  Customer reviews
-                </button>
-              </div>
-              <div className="hero-meta">
-                <div>
-                  <strong>100%</strong>
-                  <span>Locally sourced</span>
-                </div>
-                <div>
-                  <strong>4</strong>
-                  <span>Product families</span>
-                </div>
-                <div>
-                  <strong>Worldwide</strong>
-                  <span>Delivery</span>
-                </div>
-              </div>
-            </div>
-            <div className="hero-stage" aria-label="Featured Piperine products">
-              <div className="sun-disc" />
-              <img className="hero-brand-leaf" src="/images/piperine-logo.png" alt="" />
-              <div className="leaf-sketch leaf-one">⌁</div>
-              <div className="leaf-sketch leaf-two">⌁</div>
-              <div className="floating-product product-one">
-                <img
-                  className="hero-product-cutout"
-                  src="/images/products/hero/pepper-body-scrub-cutout.png"
-                  alt="Piperine black pepper body scrub"
-                />
-              </div>
-              <div className="floating-product product-two">
-                <img
-                  className="hero-product-cutout"
-                  src="/images/products/hero/pepper-candy-cutout.png"
-                  alt="Piperine black pepper candy"
-                />
-              </div>
-              <div className="floating-product product-three">
-                <img
-                  className="hero-product-cutout"
-                  src="/images/products/hero/pepper-leaf-tea-cutout.png"
-                  alt="Piperine black pepper tea"
-                />
-              </div>
-              <div className="floating-product product-four">
-                <img
-                  className="hero-product-cutout"
-                  src="/images/products/hero/pocket-pepper-spray-cutout.png"
-                  alt="Piperine black pepper spray"
-                />
-              </div>
-              <span className="stage-note note-one">warming & earthy</span>
-              <span className="stage-note note-two">made in Kedah</span>
-            </div>
-            <button className="scroll-cue" onClick={() => scrollTo("categories")}>
-              <span>Scroll to discover</span>
-              <i />
-            </button>
-          </section>
-
-          <aside className="social-rail" aria-label="Social media links">
-            <span>Follow the harvest</span>
-            <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
-              <Icon name="instagram" />
-            </a>
-            <a href="https://tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok">
-              <Icon name="tiktok" />
-            </a>
-            <a
-              className="wa"
-              href="https://wa.me/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="WhatsApp"
-            >
-              <Icon name="whatsapp" />
-            </a>
-            <a href="https://threads.net" target="_blank" rel="noreferrer" aria-label="Threads">
-              <Icon name="threads" />
-            </a>
-          </aside>
-
-          <button
-            className="spice-scroll-card"
-            onClick={() => scrollTo("reviews")}
-            aria-label="View Piperine customer reviews"
+        <section id="featured" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
+          <h2>Featured Products</h2>
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "20px",
+              marginTop: "20px",
+            }}
           >
-            <span className="spice-image">
-              <img
-                src="/images/black-pepper-spice-transparent.png"
-                alt="Fresh green pepper berries beside dried black peppercorns"
+            {featured.map((product) => (
+              <ProductHoverCard
+                key={product.name}
+                productId={product.name.toLowerCase().replace(/\s+/g, "-")}
+                productName={product.name}
+                imageSrc={product.image || ""}
+                price={Number(product.price.replace(/[^\d.]/g, ""))}
+                onAddToCart={() => handleAddToCart(product, true)}
               />
-            </span>
-          </button>
+            ))}
+          </div>
+        </section>
 
-          <section id="categories" className="categories section-pad">
-            <div className="section-heading">
-              <div>
-                <p className="eyebrow">More than a spice</p>
-                <h2>
-                  Made for every
-                  <br />
-                  part of your day.
-                </h2>
-              </div>
-              <p>
-                From morning tea to nightly rituals, the warmth of Kuala Nerang black pepper finds a
-                natural place in everyday life.
-              </p>
-            </div>
-            <div className="category-grid">
-              {categories.map((category, index) => (
-                <button
-                  className={`category-card cat-${index + 1}`}
-                  key={category.name}
-                  onClick={() => {
-                    setActiveCategory(category.name);
-                    scrollTo("catalogue");
-                  }}
-                >
-                  <span>{category.number}</span>
-                  <div className="category-art">
-                    {index === 0 && (
-                      <>
-                        <i className="cup" />
-                        <b className="steam">∿</b>
-                      </>
-                    )}
-                    {index === 1 && <ProductVisual product={products[3]} />}
-                    {index === 2 && (
-                      <>
-                        <i className="mortar" />
-                        <b className="herb">⌁</b>
-                      </>
-                    )}
-                    {index === 3 && <ProductVisual product={products[9]} />}
-                  </div>
-                  <h3>{category.name}</h3>
-                  <p>{category.description}</p>
-                  <i className="round-arrow">
-                    <Icon name="arrow" />
-                  </i>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          <section id="featured" className="featured">
-            <div className="featured-title">
-              <p className="eyebrow">The local favourites</p>
-              <h2>
-                Meet our
-                <br />
-                <em>best sellers.</em>
-              </h2>
-              <p>Thoughtfully made in small batches using our homegrown black pepper.</p>
-              <button className="text-btn" onClick={() => scrollTo("catalogue")}>
-                View all products <Icon name="arrow" />
+        <section id="catalogue" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "24px" }}>
+            {["All", ...categories.map((c) => c.name)].map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setActiveCategory(cat)}
+                style={{
+                  padding: "8px 14px",
+                  borderRadius: "999px",
+                  border: "1px solid #244723",
+                  backgroundColor: activeCategory === cat ? "#244723" : "transparent",
+                  color: activeCategory === cat ? "#ffffff" : "#244723",
+                  cursor: "pointer",
+                  fontWeight: 600,
+                }}
+              >
+                {cat}
               </button>
-            </div>
-            <div className="marquee-window">
-              <div className="product-marquee">
-                {[...featured, ...featured].map((product, index) => (
-                  <article className="feature-card" key={`${product.name}-${index}`}>
-                    <span className="product-tag">{product.category}</span>
-                    <div className="feature-art">
-                      <strong className="feature-price">{product.price}</strong>
-                      <ProductMedia product={product} />
+            ))}
+          </div>
+
+          <h2>{catalogueContent[activeCategory]?.title || "Catalogue"}</h2>
+          <p>{catalogueContent[activeCategory]?.subtitle}</p>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
+              gap: "20px",
+              marginTop: "20px",
+            }}
+          >
+            {filtered.map((product) => (
+              <ProductHoverCard
+                key={product.name}
+                productId={product.name.toLowerCase().replace(/\s+/g, "-")}
+                productName={product.name}
+                imageSrc={product.image || ""}
+                price={Number(product.price.replace(/[^\d.]/g, ""))}
+                onAddToCart={() => handleAddToCart(product, true)}
+              />
+            ))}
+          </div>
+        </section>
+
+        {finderOpen ? (
+          <ProductFinder
+            onBack={() => returnHome()}
+            onChoose={(product) => {
+              returnHome("catalogue");
+              setSelectedProduct(product);
+            }}
+          />
+        ) : (
+          <>
+            <section id="home" className="hero">
+              <div className="hero-spice spice-a">
+                ● · ●<br />· ● ● ·
+              </div>
+              <div className="hero-spice spice-b">
+                ●<br />· ●
+              </div>
+              <div className="hero-copy">
+                <p className="eyebrow">Botanical wellness · Kuala Nerang, Kedah</p>
+                <h1>
+                  Precision healing.
+                  <br />
+                  <em>Powered by piperine.</em>
+                </h1>
+                <p className="hero-intro">
+                  Discover purposeful everyday wellness made with locally grown black pepper. From
+                  nourishing pantry staples to personal care, Piperine brings the precision of nature
+                  into every ritual.
+                </p>
+                <div className="hero-actions">
+                  <button className="primary-btn" onClick={() => scrollTo("catalogue")}>
+                    Explore catalogue <Icon name="arrow" />
+                  </button>
+                  <button className="text-btn" onClick={() => scrollTo("reviews")}>
+                    Customer reviews
+                  </button>
+                </div>
+                <div className="hero-meta">
+                  <div>
+                    <strong>100%</strong>
+                    <span>Locally sourced</span>
+                  </div>
+                  <div>
+                    <strong>4</strong>
+                    <span>Product families</span>
+                  </div>
+                  <div>
+                    <strong>Worldwide</strong>
+                    <span>Delivery</span>
+                  </div>
+                </div>
+              </div>
+              <div className="hero-stage" aria-label="Featured Piperine products">
+                <div className="sun-disc" />
+                <img className="hero-brand-leaf" src="/images/piperine-logo.png" alt="" />
+                <div className="leaf-sketch leaf-one">⌁</div>
+                <div className="leaf-sketch leaf-two">⌁</div>
+                <div className="floating-product product-one">
+                  <img
+                    className="hero-product-cutout"
+                    src="/images/products/hero/pepper-body-scrub-cutout.png"
+                    alt="Piperine black pepper body scrub"
+                  />
+                </div>
+                <div className="floating-product product-two">
+                  <img
+                    className="hero-product-cutout"
+                    src="/images/products/hero/pepper-candy-cutout.png"
+                    alt="Piperine black pepper candy"
+                  />
+                </div>
+                <div className="floating-product product-three">
+                  <img
+                    className="hero-product-cutout"
+                    src="/images/products/hero/pepper-leaf-tea-cutout.png"
+                    alt="Piperine black pepper tea"
+                  />
+                </div>
+                <div className="floating-product product-four">
+                  <img
+                    className="hero-product-cutout"
+                    src="/images/products/hero/pocket-pepper-spray-cutout.png"
+                    alt="Piperine black pepper spray"
+                  />
+                </div>
+                <span className="stage-note note-one">warming & earthy</span>
+                <span className="stage-note note-two">made in Kedah</span>
+              </div>
+              <button className="scroll-cue" onClick={() => scrollTo("categories")}>
+                <span>Scroll to discover</span>
+                <i />
+              </button>
+            </section>
+
+            <aside className="social-rail" aria-label="Social media links">
+              <span>Follow the harvest</span>
+              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+                <Icon name="instagram" />
+              </a>
+              <a href="https://tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok">
+                <Icon name="tiktok" />
+              </a>
+              <a
+                className="wa"
+                href="https://wa.me/"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="WhatsApp"
+              >
+                <Icon name="whatsapp" />
+              </a>
+              <a href="https://threads.net" target="_blank" rel="noreferrer" aria-label="Threads">
+                <Icon name="threads" />
+              </a>
+            </aside>
+
+            <button
+              className="spice-scroll-card"
+              onClick={() => scrollTo("reviews")}
+              aria-label="View Piperine customer reviews"
+            >
+              <span className="spice-image">
+                <img
+                  src="/images/black-pepper-spice-transparent.png"
+                  alt="Fresh green pepper berries beside dried black peppercorns"
+                />
+              </span>
+            </button>
+
+            <section id="categories" className="categories section-pad">
+              <div className="section-heading">
+                <div>
+                  <p className="eyebrow">More than a spice</p>
+                  <h2>
+                    Made for every
+                    <br />
+                    part of your day.
+                  </h2>
+                </div>
+                <p>
+                  From morning tea to nightly rituals, the warmth of Kuala Nerang black pepper finds a
+                  natural place in everyday life.
+                </p>
+              </div>
+              <div className="category-grid">
+                {categories.map((category, index) => (
+                  <button
+                    className={`category-card cat-${index + 1}`}
+                    key={category.name}
+                    onClick={() => {
+                      setActiveCategory(category.name);
+                      scrollTo("catalogue");
+                    }}
+                  >
+                    <span>{category.number}</span>
+                    <div className="category-art">
+                      {index === 0 && (
+                        <>
+                          <i className="cup" />
+                          <b className="steam">∿</b>
+                        </>
+                      )}
+                      {index === 1 && <ProductVisual product={products[3]} />}
+                      {index === 2 && (
+                        <>
+                          <i className="mortar" />
+                          <b className="herb">⌁</b>
+                        </>
+                      )}
+                      {index === 3 && <ProductVisual product={products[9]} />}
                     </div>
-                    <div className="feature-info">
-                      <div>
-                        <h3>{product.name}</h3>
+                    <h3>{category.name}</h3>
+                    <p>{category.description}</p>
+                    <i className="round-arrow">
+                      <Icon name="arrow" />
+                    </i>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            <section id="featured" className="featured">
+              <div className="featured-title">
+                <p className="eyebrow">The local favourites</p>
+                <h2>
+                  Meet our
+                  <br />
+                  <em>best sellers.</em>
+                </h2>
+                <p>Thoughtfully made in small batches using our homegrown black pepper.</p>
+                <button className="text-btn" onClick={() => scrollTo("catalogue")}>
+                  View all products <Icon name="arrow" />
+                </button>
+              </div>
+              <div className="marquee-window">
+                <div className="product-marquee">
+                  {[...featured, ...featured].map((product, index) => (
+                    <article className="feature-card" key={`${product.name}-${index}`}>
+                      <span className="product-tag">{product.category}</span>
+                      <div className="feature-art">
+                        <strong className="feature-price">{product.price}</strong>
+                        <ProductMedia product={product} />
+                      </div>
+                      <div className="feature-info">
+                        <div>
+                          <h3>{product.name}</h3>
+                          <p>
+                            {product.size} · {product.price}
+                          </p>
+                        </div>
+                        <div className="feature-card-actions">
+                          <button
+                            className={wishlist.includes(product.name) ? "active" : ""}
+                            onClick={() => toggleWishlist(product)}
+                            aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
+                          >
+                            <Icon name="heart" />
+                          </button>
+                          <button
+                            onClick={() => handleAddToCart(product, true)}
+                            aria-label={`Add ${product.name} to cart${cartQuantityMap[product.name] ? ` (${cartQuantityMap[product.name]} in cart)` : ""}`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <p className="drag-note">Products move automatically · hover to pause</p>
+              </div>
+            </section>
+
+            <section id="reviews" className="reviews section-pad">
+              <div className="reviews-heading">
+                <div>
+                  <p className="eyebrow">Customer voices</p>
+                  <h2>
+                    Everyday rituals,
+                    <br />
+                    <em>shared by our community.</em>
+                  </h2>
+                </div>
+                <p>
+                  Feedback from customers who have made Piperine part of their pantry, personal-care,
+                  and wellbeing routines.
+                </p>
+              </div>
+              <div className="review-grid">
+                {[
+                  {
+                    quote:
+                      "The pepper honey has become my favourite addition to warm drinks. It is smooth, aromatic, and gently warming.",
+                    customer: "Aina R.",
+                    detail: "Returning customer · Kedah",
+                  },
+                  {
+                    quote:
+                      "I enjoy the massage oil after a long day. The texture glides well and the botanical aroma feels comforting.",
+                    customer: "Mei L.",
+                    detail: "Personal Care customer · Penang",
+                  },
+                  {
+                    quote:
+                      "The pepper candy is easy to carry and has a lovely balance of sweetness and warmth. I always keep a pouch nearby.",
+                    customer: "Hafiz M.",
+                    detail: "F&B customer · Selangor",
+                  },
+                ].map((review, index) => (
+                  <article key={review.customer}>
+                    <span>0{index + 1}</span>
+                    <div className="review-stars" aria-label="Five out of five stars">
+                      ★ ★ ★ ★ ★
+                    </div>
+                    <blockquote>“{review.quote}”</blockquote>
+                    <strong>{review.customer}</strong>
+                    <small>{review.detail}</small>
+                  </article>
+                ))}
+              </div>
+              <div className="loyalty-panel">
+                <div>
+                  <p className="eyebrow">For our loyal customers</p>
+                  <h3>
+                    Welcome to the
+                    <br />
+                    Piperine Circle.
+                  </h3>
+                </div>
+                <p>
+                  Returning customers can enjoy early access to new small-batch releases, members-only
+                  bundles, and thoughtful rewards on selected purchases.
+                </p>
+                <div className="loyalty-benefits">
+                  <span>
+                    <b>01</b> Early product access
+                  </span>
+                  <span>
+                    <b>02</b> Members-only bundles
+                  </span>
+                  <span>
+                    <b>03</b> Birthday rewards
+                  </span>
+                </div>
+                <button className="primary-btn" onClick={() => scrollTo("contact")}>
+                  Join the Circle <Icon name="arrow" />
+                </button>
+              </div>
+            </section>
+
+            <section id="catalogue" className="shop section-pad">
+              <div className="catalogue-breadcrumb">
+                Piperine / E-catalogue / {activeCategory === "All" ? "All products" : activeCategory}
+              </div>
+              <div className="filters catalogue-filters" aria-label="Product catalogue categories">
+                {["All", ...categories.map((category) => category.name)].map((category) => (
+                  <button
+                    key={category}
+                    className={activeCategory === category ? "active" : ""}
+                    onClick={() => setActiveCategory(category)}
+                  >
+                    {category === "All" ? "All products" : category}
+                  </button>
+                ))}
+              </div>
+              <div className="catalogue-hero">
+                <h2>{catalogueContent[activeCategory].title}</h2>
+                <p>{catalogueContent[activeCategory].subtitle}</p>
+              </div>
+              <div className="catalogue-collection-note">
+                <span>The {activeCategory === "All" ? "complete" : activeCategory} collection</span>
+                <p>{catalogueContent[activeCategory].collection}</p>
+              </div>
+              <div className="catalogue-list">
+                {filtered.map((product, index) => (
+                  <article className="catalogue-product" key={product.name}>
+                    <div className="catalogue-product-media">
+                      <strong>{product.price}</strong>
+                      {productVideos[product.name] ? (
+                        <video
+                          className="catalogue-product-video"
+                          src={productVideos[product.name]}
+                          controls
+                          playsInline
+                        />
+                      ) : (
+                        <ProductMedia product={product} />
+                      )}
+                      <small>Piperine · Kuala Nerang, Kedah</small>
+                      <label className="catalogue-video-upload">
+                        {productVideos[product.name] ? "Change video" : "Add product video"}
+                        <input
+                          type="file"
+                          accept="video/mp4,video/quicktime,video/webm"
+                          onChange={(event) => addProductVideo(product.name, event.target.files?.[0])}
+                        />
+                      </label>
+                    </div>
+                    <div className="catalogue-product-copy">
+                      <span className="catalogue-product-number">
+                        {String(index + 1).padStart(2, "0")} /{" "}
+                        {String(filtered.length).padStart(2, "0")}
+                      </span>
+                      <h3>{product.name}</h3>
+                      <p className="catalogue-short-description">{product.description}</p>
+                      <div className="catalogue-specs">
+                        <div>
+                          <span>Size</span>
+                          <strong>{product.size}</strong>
+                        </div>
+                        <div>
+                          <span>Price</span>
+                          <strong>{product.price}</strong>
+                        </div>
+                      </div>
+                      <div className="catalogue-origin">
+                        <h4>From the Piperine collection</h4>
                         <p>
-                          {product.size} · {product.price}
+                          Made for everyday rituals, breakfast and little moments of warmth. See the
+                          product details for highlights, usage guidance and important information.
                         </p>
                       </div>
-                      <div className="feature-card-actions">
+                      <div className="catalogue-product-actions">
                         <button
-                          className={wishlist.includes(product.name) ? "active" : ""}
+                          className="primary-btn dark"
+                          onClick={() => setSelectedProduct(product)}
+                        >
+                          Explore this product <Icon name="arrow" />
+                        </button>
+                        <button
+                          className="catalogue-quick-add"
+                          onClick={() => handleAddToCart(product, true)}
+                        >
+                          Add to bag
+                        </button>
+                        <button
+                          className={`catalogue-wishlist ${wishlist.includes(product.name) ? "active" : ""}`}
                           onClick={() => toggleWishlist(product)}
                           aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
                         >
                           <Icon name="heart" />
-                        </button>
-                        <button
-                          onClick={() => addToCart(product)}
-                          aria-label={`Add ${product.name} to cart`}
-                        >
-                          +
+                          {wishlist.includes(product.name) ? "Saved" : "Wishlist"}
                         </button>
                       </div>
                     </div>
                   </article>
                 ))}
               </div>
-              <p className="drag-note">Products move automatically · hover to pause</p>
-            </div>
-          </section>
+            </section>
 
-          <section id="reviews" className="reviews section-pad">
-            <div className="reviews-heading">
-              <div>
-                <p className="eyebrow">Customer voices</p>
-                <h2>
-                  Everyday rituals,
-                  <br />
-                  <em>shared by our community.</em>
-                </h2>
-              </div>
-              <p>
-                Feedback from customers who have made Piperine part of their pantry, personal-care,
-                and wellbeing routines.
-              </p>
-            </div>
-            <div className="review-grid">
-              {[
-                {
-                  quote:
-                    "The pepper honey has become my favourite addition to warm drinks. It is smooth, aromatic, and gently warming.",
-                  customer: "Aina R.",
-                  detail: "Returning customer · Kedah",
-                },
-                {
-                  quote:
-                    "I enjoy the massage oil after a long day. The texture glides well and the botanical aroma feels comforting.",
-                  customer: "Mei L.",
-                  detail: "Personal Care customer · Penang",
-                },
-                {
-                  quote:
-                    "The pepper candy is easy to carry and has a lovely balance of sweetness and warmth. I always keep a pouch nearby.",
-                  customer: "Hafiz M.",
-                  detail: "F&B customer · Selangor",
-                },
-              ].map((review, index) => (
-                <article key={review.customer}>
-                  <span>0{index + 1}</span>
-                  <div className="review-stars" aria-label="Five out of five stars">
-                    ★ ★ ★ ★ ★
-                  </div>
-                  <blockquote>“{review.quote}”</blockquote>
-                  <strong>{review.customer}</strong>
-                  <small>{review.detail}</small>
-                </article>
-              ))}
-            </div>
-            <div className="loyalty-panel">
-              <div>
-                <p className="eyebrow">For our loyal customers</p>
-                <h3>
-                  Welcome to the
-                  <br />
-                  Piperine Circle.
-                </h3>
-              </div>
-              <p>
-                Returning customers can enjoy early access to new small-batch releases, members-only
-                bundles, and thoughtful rewards on selected purchases.
-              </p>
-              <div className="loyalty-benefits">
-                <span>
-                  <b>01</b> Early product access
-                </span>
-                <span>
-                  <b>02</b> Members-only bundles
-                </span>
-                <span>
-                  <b>03</b> Birthday rewards
-                </span>
-              </div>
-              <button className="primary-btn" onClick={() => scrollTo("contact")}>
-                Join the Circle <Icon name="arrow" />
-              </button>
-            </div>
-          </section>
-
-          <section id="catalogue" className="shop section-pad">
-            <div className="catalogue-breadcrumb">
-              Piperine / E-catalogue / {activeCategory === "All" ? "All products" : activeCategory}
-            </div>
-            <div className="filters catalogue-filters" aria-label="Product catalogue categories">
-              {["All", ...categories.map((category) => category.name)].map((category) => (
-                <button
-                  key={category}
-                  className={activeCategory === category ? "active" : ""}
-                  onClick={() => setActiveCategory(category)}
+            {selectedProduct && (
+              <div
+                className="product-modal-backdrop"
+                role="presentation"
+                onMouseDown={(event) => {
+                  if (event.target === event.currentTarget) setSelectedProduct(null);
+                }}
+              >
+                <section
+                  className="product-modal"
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="product-modal-title"
                 >
-                  {category === "All" ? "All products" : category}
-                </button>
-              ))}
-            </div>
-            <div className="catalogue-hero">
-              <h2>{catalogueContent[activeCategory].title}</h2>
-              <p>{catalogueContent[activeCategory].subtitle}</p>
-            </div>
-            <div className="catalogue-collection-note">
-              <span>The {activeCategory === "All" ? "complete" : activeCategory} collection</span>
-              <p>{catalogueContent[activeCategory].collection}</p>
-            </div>
-            <div className="catalogue-list">
-              {filtered.map((product, index) => (
-                <article className="catalogue-product" key={product.name}>
-                  <div className="catalogue-product-media">
-                    <strong>{product.price}</strong>
-                    {productVideos[product.name] ? (
-                      <video
-                        className="catalogue-product-video"
-                        src={productVideos[product.name]}
-                        controls
-                        playsInline
-                      />
-                    ) : (
-                      <ProductMedia product={product} />
-                    )}
-                    <small>Piperine · Kuala Nerang, Kedah</small>
-                    <label className="catalogue-video-upload">
-                      {productVideos[product.name] ? "Change video" : "Add product video"}
-                      <input
-                        type="file"
-                        accept="video/mp4,video/quicktime,video/webm"
-                        onChange={(event) => addProductVideo(product.name, event.target.files?.[0])}
-                      />
-                    </label>
+                  <button
+                    className="modal-close"
+                    onClick={() => setSelectedProduct(null)}
+                    aria-label="Close product details"
+                  >
+                    <Icon name="close" />
+                  </button>
+                  <div className="modal-art">
+                    <span>{selectedProduct.category}</span>
+                    <ProductMedia product={selectedProduct} />
                   </div>
-                  <div className="catalogue-product-copy">
-                    <span className="catalogue-product-number">
-                      {String(index + 1).padStart(2, "0")} /{" "}
-                      {String(filtered.length).padStart(2, "0")}
-                    </span>
-                    <h3>{product.name}</h3>
-                    <p className="catalogue-short-description">{product.description}</p>
-                    <div className="catalogue-specs">
-                      <div>
-                        <span>Size</span>
-                        <strong>{product.size}</strong>
-                      </div>
-                      <div>
-                        <span>Price</span>
-                        <strong>{product.price}</strong>
-                      </div>
+                  <div className="modal-content">
+                    <p className="eyebrow">Piperine product catalogue</p>
+                    <h2 id="product-modal-title">{selectedProduct.name}</h2>
+                    <div className="modal-product-meta">
+                      <span>{selectedProduct.size}</span>
+                      <strong>{selectedProduct.price}</strong>
                     </div>
-                    <div className="catalogue-origin">
-                      <h4>From the Piperine collection</h4>
-                      <p>
-                        Made for everyday rituals, breakfast and little moments of warmth. See the
-                        product details for highlights, usage guidance and important information.
-                      </p>
+                    <p className="modal-description">{selectedProduct.details}</p>
+                    <div className="modal-detail-block">
+                      <h3>Product highlights</h3>
+                      <ul>
+                        {selectedProduct.highlights.map((highlight) => (
+                          <li key={highlight}>{highlight}</li>
+                        ))}
+                      </ul>
                     </div>
-                    <div className="catalogue-product-actions">
+                    <div className="modal-detail-block">
+                      <h3>How to use</h3>
+                      <p>{selectedProduct.howToUse}</p>
+                    </div>
+                    <div className="modal-actions">
                       <button
-                        className="primary-btn dark"
-                        onClick={() => setSelectedProduct(product)}
+                        className="primary-btn"
+                        onClick={() => handleAddToCart(selectedProduct, true)}
                       >
-                        Explore this product <Icon name="arrow" />
-                      </button>
-                      <button className="catalogue-quick-add" onClick={() => addToCart(product)}>
-                        Add to bag
+                        Add to bag <Icon name="bag" />
                       </button>
                       <button
-                        className={`catalogue-wishlist ${wishlist.includes(product.name) ? "active" : ""}`}
-                        onClick={() => toggleWishlist(product)}
-                        aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
+                        className={`modal-wishlist ${wishlist.includes(selectedProduct.name) ? "active" : ""}`}
+                        onClick={() => toggleWishlist(selectedProduct)}
                       >
                         <Icon name="heart" />
-                        {wishlist.includes(product.name) ? "Saved" : "Wishlist"}
+                        {wishlist.includes(selectedProduct.name) ? "Saved" : "Add to wishlist"}
+                      </button>
+                      <button className="text-btn" onClick={() => setSelectedProduct(null)}>
+                        Continue browsing
                       </button>
                     </div>
                   </div>
-                </article>
-              ))}
-            </div>
-          </section>
+                </section>
+              </div>
+            )}
 
-          {selectedProduct && (
-            <div
-              className="product-modal-backdrop"
-              role="presentation"
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) setSelectedProduct(null);
-              }}
-            >
-              <section
-                className="product-modal"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="product-modal-title"
+            <section id="contact" className="contact">
+              <div className="contact-intro">
+                <p className="eyebrow">Let’s talk pepper</p>
+                <h2>
+                  Contact
+                  <br /> <em>Piperine.</em>
+                </h2>
+                <p>
+                  We would love to hear from you. Connect with our team for product questions,
+                  wholesale enquiries, and worldwide orders.
+                </p>
+                <div className="contact-details">
+                  <a href="mailto:hello@piperine.my">hello@piperine.my</a>
+                  <span>Kuala Nerang, Kedah, Malaysia</span>
+                </div>
+              </div>
+              <form
+                className="contact-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setMessageSent(true);
+                  event.currentTarget.reset();
+                }}
               >
-                <button
-                  className="modal-close"
-                  onClick={() => setSelectedProduct(null)}
-                  aria-label="Close product details"
-                >
-                  <Icon name="close" />
-                </button>
-                <div className="modal-art">
-                  <span>{selectedProduct.category}</span>
-                  <ProductMedia product={selectedProduct} />
+                <div className="form-row">
+                  <label>
+                    Your name
+                    <input name="name" type="text" placeholder="Full name" required />
+                  </label>
+                  <label>
+                    Email address
+                    <input name="email" type="email" placeholder="you@example.com" required />
+                  </label>
                 </div>
-                <div className="modal-content">
-                  <p className="eyebrow">Piperine product catalogue</p>
-                  <h2 id="product-modal-title">{selectedProduct.name}</h2>
-                  <div className="modal-product-meta">
-                    <span>{selectedProduct.size}</span>
-                    <strong>{selectedProduct.price}</strong>
-                  </div>
-                  <p className="modal-description">{selectedProduct.details}</p>
-                  <div className="modal-detail-block">
-                    <h3>Product highlights</h3>
-                    <ul>
-                      {selectedProduct.highlights.map((highlight) => (
-                        <li key={highlight}>{highlight}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div className="modal-detail-block">
-                    <h3>How to use</h3>
-                    <p>{selectedProduct.howToUse}</p>
-                  </div>
-                  <div className="modal-actions">
-                    <button className="primary-btn" onClick={() => addToCart(selectedProduct)}>
-                      Add to bag <Icon name="bag" />
-                    </button>
-                    <button
-                      className={`modal-wishlist ${wishlist.includes(selectedProduct.name) ? "active" : ""}`}
-                      onClick={() => toggleWishlist(selectedProduct)}
-                    >
-                      <Icon name="heart" />
-                      {wishlist.includes(selectedProduct.name) ? "Saved" : "Add to wishlist"}
-                    </button>
-                    <button className="text-btn" onClick={() => setSelectedProduct(null)}>
-                      Continue browsing
-                    </button>
-                  </div>
+                <label>
+                  How can we help?
+                  <textarea
+                    name="message"
+                    rows={4}
+                    placeholder="Tell us about your enquiry"
+                    required
+                  />
+                </label>
+                <div className="form-submit">
+                  <button className="primary-btn" type="submit">
+                    Send enquiry <Icon name="arrow" />
+                  </button>
+                  {messageSent && <p role="status">Thank you. Your enquiry has been received.</p>}
                 </div>
-              </section>
-            </div>
-          )}
-
-          <section id="contact" className="contact">
-            <div className="contact-intro">
-              <p className="eyebrow">Let’s talk pepper</p>
-              <h2>
-                Contact
-                <br /> <em>Piperine.</em>
-              </h2>
-              <p>
-                We would love to hear from you. Connect with our team for product questions,
-                wholesale enquiries, and worldwide orders.
-              </p>
-              <div className="contact-details">
-                <a href="mailto:hello@piperine.my">hello@piperine.my</a>
-                <span>Kuala Nerang, Kedah, Malaysia</span>
-              </div>
-            </div>
-            <form
-              className="contact-form"
-              onSubmit={(event) => {
-                event.preventDefault();
-                setMessageSent(true);
-                event.currentTarget.reset();
-              }}
-            >
-              <div className="form-row">
-                <label>
-                  Your name
-                  <input name="name" type="text" placeholder="Full name" required />
-                </label>
-                <label>
-                  Email address
-                  <input name="email" type="email" placeholder="you@example.com" required />
-                </label>
-              </div>
-              <label>
-                How can we help?
-                <textarea
-                  name="message"
-                  rows={4}
-                  placeholder="Tell us about your enquiry"
-                  required
-                />
-              </label>
-              <div className="form-submit">
-                <button className="primary-btn" type="submit">
-                  Send enquiry <Icon name="arrow" />
-                </button>
-                {messageSent && <p role="status">Thank you. Your enquiry has been received.</p>}
-              </div>
-            </form>
-            <div className="contact-whatsapp">
-              <span>Prefer a quick reply?</span>
-              <a href="https://wa.me/" target="_blank" rel="noreferrer">
-                Chat on WhatsApp <Icon name="arrow" />
-              </a>
-            </div>
-            <div className="contact-peppers">
-              ● · ● ·<br />· ● ● ● ·
-            </div>
-          </section>
-
-          <footer>
-            <a className="brand footer-brand" href="#home">
-              <span className="brand-mark brand-logo">
-                <img src="/images/piperine-logo.png" alt="" />
-              </span>
-              <span className="brand-lockup">
-                <b>PIPERINE</b>
-                <small>PRECISION HEALING THROUGH PIPERINE</small>
-              </span>
-            </a>
-            <p>Precision healing through piperine.</p>
-            <div>
-              {["Instagram", "TikTok", "WhatsApp", "Threads"].map((social) => (
-                <a
-                  key={social}
-                  href={
-                    social === "WhatsApp" ? "https://wa.me/" : `https://${social.toLowerCase()}.com`
-                  }
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {social}
+              </form>
+              <div className="contact-whatsapp">
+                <span>Prefer a quick reply?</span>
+                <a href="https://wa.me/" target="_blank" rel="noreferrer">
+                  Chat on WhatsApp <Icon name="arrow" />
                 </a>
-              ))}
-            </div>
-            <small>© 2025 Piperine. Rooted locally, shared globally.</small>
-          </footer>
-        </>
-      )}
-    </main>
+              </div>
+              <div className="contact-peppers">
+                ● · ● ·<br />· ● ● ● ·
+              </div>
+            </section>
+
+            <footer>
+              <a className="brand footer-brand" href="#home">
+                <span className="brand-mark brand-logo">
+                  <img src="/images/piperine-logo.png" alt="" />
+                </span>
+                <span className="brand-lockup">
+                  <b>PIPERINE</b>
+                  <small>PRECISION HEALING THROUGH PIPERINE</small>
+                </span>
+              </a>
+              <p>Precision healing through piperine.</p>
+              <div>
+                {["Instagram", "TikTok", "WhatsApp", "Threads"].map((social) => (
+                  <a
+                    key={social}
+                    href={
+                      social === "WhatsApp" ? "https://wa.me/" : `https://${social.toLowerCase()}.com`
+                    }
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {social}
+                  </a>
+                ))}
+              </div>
+              <small>© 2025 Piperine. Rooted locally, shared globally.</small>
+            </footer>
+          </>
+        )}
+      </main>
+
+      <CartDrawer
+        adminPath="/admin"
+        onNavigate={(path) => {
+          if (path === "/admin") openAdmin();
+        }}
+        onBrowseCatalogue={() => scrollTo("catalogue")}
+      />
+    </>
+  );
+}
+
+function App() {
+  return (
+    <CartProvider>
+      <StorefrontView />
+    </CartProvider>
   );
 }
 
