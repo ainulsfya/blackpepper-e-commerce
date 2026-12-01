@@ -15,10 +15,22 @@ type Product = {
   featured: boolean;
 };
 
+type OrderItem = {
+  id?: string;
+  name: string;
+  price: number;
+  quantity: number;
+  size?: string;
+  category?: string;
+};
+
 type Order = {
   id: string;
   customer_name: string;
   customer_email: string;
+  delivery_address?: string;
+  payment_method?: string;
+  items?: OrderItem[];
   total_amount: number;
   status: string;
   created_at: string;
@@ -39,7 +51,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const [newProduct, setNewProduct] = useState({
     name: "",
-    category: "Raw BlackPepper",
+    category: "F&B",
     price: 0,
     stock: 0,
     description: "",
@@ -80,7 +92,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     if (!error) {
       setNewProduct({
         name: "",
-        category: "Raw BlackPepper",
+        category: "F&B",
         price: 0,
         stock: 0,
         description: "",
@@ -328,7 +340,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <thead>
                     <tr>
                       <th style={styles.th}>Order ID</th>
-                      <th style={styles.th}>Customer</th>
+                      <th style={styles.th}>Customer & Delivery</th>
+                      <th style={styles.th}>Items</th>
+                      <th style={styles.th}>Payment</th>
                       <th style={styles.th}>Total</th>
                       <th style={styles.th}>Date</th>
                       <th style={styles.th}>Status</th>
@@ -339,8 +353,33 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       <tr key={order.id}>
                         <td style={styles.td}>{order.id.slice(0, 8)}...</td>
                         <td style={styles.td}>
-                          {order.customer_name} <br />
+                          <strong>{order.customer_name}</strong>
+                          <br />
                           <small>{order.customer_email}</small>
+                          {order.delivery_address && (
+                            <>
+                              <br />
+                              <small style={{ color: "#555" }}>
+                                {order.delivery_address}
+                              </small>
+                            </>
+                          )}
+                        </td>
+                        <td style={styles.td}>
+                          {Array.isArray(order.items) && order.items.length > 0 ? (
+                            <ul style={{ margin: 0, paddingLeft: "16px", fontSize: "13px" }}>
+                              {order.items.map((item, idx) => (
+                                <li key={`${item.id ?? item.name}-${idx}`}>
+                                  {item.quantity}× {item.name}
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <small>—</small>
+                          )}
+                        </td>
+                        <td style={styles.td}>
+                          {order.payment_method ? order.payment_method.toUpperCase() : "—"}
                         </td>
                         <td style={styles.td}>
                           RM {Number(order.total_amount).toFixed(2)}

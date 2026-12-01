@@ -23,7 +23,6 @@ export default function CartDrawer({
     changeQuantity,
     removeFromCart,
     clearCart,
-    openAdmin,
   } = useCart();
 
   const [step, setStep] = useState<CheckoutStep>("cart");
@@ -40,7 +39,6 @@ export default function CartDrawer({
   function goToAdminPage() {
     setStep("cart");
     closeCart();
-    openAdmin();
     if (onNavigate) {
       onNavigate(adminPath);
       return;
