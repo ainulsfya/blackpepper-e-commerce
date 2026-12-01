@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import ProductHoverCard from "./pages/admin/ProductHoverCard";
+import ProductHoverCard from "./ProductHoverCard";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminRoute from "./pages/admin/AdminRoute";
@@ -1528,3 +1528,4 @@ function App() {
 }
 
 export default App;
+export { ProductHoverCard };
