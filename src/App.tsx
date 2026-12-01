@@ -693,17 +693,16 @@ function StorefrontView() {
 
   const handleAddToCart = (product: Product, shouldOpenDrawer = true) => {
     const numericPrice = Number(product.price.replace(/[^\d.]/g, "")) || 0;
-    addItemToContextCart(
-      {
-        id: product.name.toLowerCase().replace(/\s+/g, "-"),
-        name: product.name,
-        price: numericPrice,
-        image: product.image,
-        category: product.category,
-        size: product.size,
-      },
-      shouldOpenDrawer,
-    );
+    addItemToContextCart({
+      id: product.name.toLowerCase().replace(/\s+/g, "-"),
+      name: product.name,
+      price: numericPrice,
+      image: product.image,
+      category: product.category,
+      size: product.size,
+    });
+
+    if (shouldOpenDrawer) openCart();
   };
 
   const toggleWishlist = (product: Product) => {

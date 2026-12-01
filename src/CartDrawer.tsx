@@ -424,7 +424,7 @@ const styles: Record<string, React.CSSProperties> = {
     position: "fixed",
     inset: 0,
     backgroundColor: "rgba(18, 28, 16, 0.52)",
-    zIndex: 1000,
+    zIndex: 99999,
     display: "flex",
     justifyContent: "flex-end",
   },
