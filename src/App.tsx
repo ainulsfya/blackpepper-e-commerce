@@ -1009,19 +1009,19 @@ function StorefrontView() {
               <div className="hero-stage" aria-label="Featured Piperine products">
   <div className="hero-photo-collage">
     <img
-      src="/images/products/blackpepper-candy.jpg"
+      src="public/images/products/blackpepper-candy.jpg"
       alt="Piperine Blackpepper Candy"
     />
     <img
-      src="/images/products/blackpepper-body-scrub.jpg"
+      src="public/images/products/blackpepper-body-scrub.jpg"
       alt="Piperine Black Pepper Body Scrub"
     />
     <img
-      src="/images/products/blackpepper-essential-oil.jpg"
+      src="public/images/products/blackpepper-essential-oil.jpg"
       alt="Piperine Elegant Essential Oil"
     />
     <img
-      src="/images/products/blackpepper-tea.jpg"
+      src="public/images/products/blackpepper-tea.jpg"
       alt="Piperine Black Pepper Tea"
     />
   </div>
