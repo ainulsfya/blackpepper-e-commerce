@@ -295,15 +295,32 @@ h2 em {
   overflow: hidden;
 }
 
-.hero-full-photo {
+.hero-photo-collage {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 8px;
+  padding: 16px;
+  background: #e8dec8;
+}
+
+.hero-photo-collage img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center;
+  border-radius: 4px;
   display: block;
-  z-index: 1;
+}
+
+.stage-note {
+  z-index: 2;
+  background: rgb(245 240 229 / 0.85);
+  padding: 4px 10px;
+  border-radius: 20px;
 }
 
 .hero-stage::before {

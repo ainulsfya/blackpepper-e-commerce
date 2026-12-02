@@ -1007,14 +1007,27 @@ function StorefrontView() {
                 </div>
               </div>
               <div className="hero-stage" aria-label="Featured Piperine products">
-                <img
-                  className="hero-full-photo"
-                  src="/images/hero-products.jpg"
-                  alt="Piperine wellness products including Black Pepper Body Scrub, Blackpepper Candy, Elegant Piperine Oil, and Black Pepper Tea"
-                />
-                <span className="stage-note note-one">warming &amp; earthy</span>
-                <span className="stage-note note-two">made in Kedah</span>
-              </div>
+  <div className="hero-photo-collage">
+    <img
+      src="/images/products/blackpepper-candy.jpg"
+      alt="Piperine Blackpepper Candy"
+    />
+    <img
+      src="/images/products/blackpepper-body-scrub.jpg"
+      alt="Piperine Black Pepper Body Scrub"
+    />
+    <img
+      src="/images/products/blackpepper-essential-oil.jpg"
+      alt="Piperine Elegant Essential Oil"
+    />
+    <img
+      src="/images/products/blackpepper-tea.jpg"
+      alt="Piperine Black Pepper Tea"
+    />
+  </div>
+  <span className="stage-note note-one">warming &amp; earthy</span>
+  <span className="stage-note note-two">made in Kedah</span>
+</div>
               <button className="scroll-cue" onClick={() => scrollTo("categories")}>
                 <span>Scroll to discover</span>
                 <i />
