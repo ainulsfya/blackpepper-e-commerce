@@ -70,7 +70,7 @@ const products: Product[] = [
     category: "F&B",
     kind: "pouch",
     color: "#d97b2f",
-    size: "80g",
+    size: "100g",
     price: "RM 12.90",
     description: "A sweet, gently warming candy with the bright finish of local black pepper.",
     details:
@@ -86,7 +86,7 @@ const products: Product[] = [
     category: "F&B",
     kind: "jar",
     color: "#bd7428",
-    size: "250g",
+    size: "300g",
     price: "RM 28.90",
     description: "Golden honey infused with an aromatic pepper warmth for drinks and breakfast.",
     details:
@@ -137,7 +137,7 @@ const products: Product[] = [
     category: "Personal Care",
     kind: "jar",
     color: "#a9704f",
-    size: "180g",
+    size: "250g",
     price: "RM 32.90",
     description: "A rich exfoliating scrub that leaves skin smooth, refreshed and softly scented.",
     details:
@@ -154,7 +154,7 @@ const products: Product[] = [
     category: "Personal Care",
     kind: "bottle",
     color: "#d0a33c",
-    size: "100ml",
+    size: "300ml",
     price: "RM 26.90",
     description: "A warming botanical massage blend designed for a relaxing body-care routine.",
     details:
@@ -191,7 +191,7 @@ const products: Product[] = [
     category: "Healthcare",
     kind: "jar",
     color: "#4d8870",
-    size: "120g",
+    size: "150ml",
     price: "RM 39.90",
     description: "A lightweight warming gel created to complement massage and an active lifestyle.",
     details:
@@ -211,7 +211,7 @@ const products: Product[] = [
     category: "Healthcare",
     kind: "bottle",
     color: "#8f5034",
-    size: "100ml",
+    size: "120ml",
     price: "RM 22.90",
     description: "A traditional herbal blend with black pepper warmth for everyday throat comfort.",
     details:
@@ -231,7 +231,7 @@ const products: Product[] = [
     category: "Safety",
     kind: "spray",
     color: "#b94a34",
-    size: "20ml",
+    size: "100ml",
     price: "RM 29.90",
     description: "A compact personal-safety spray made to travel discreetly wherever you go.",
     details:
@@ -1007,39 +1007,12 @@ function StorefrontView() {
                 </div>
               </div>
               <div className="hero-stage" aria-label="Featured Piperine products">
-                <div className="sun-disc" />
-                <img className="hero-brand-leaf" src="/images/piperine-logo.png" alt="" />
-                <div className="leaf-sketch leaf-one">⌁</div>
-                <div className="leaf-sketch leaf-two">⌁</div>
-                <div className="floating-product product-one">
-                  <img
-                    className="hero-product-cutout"
-                    src="/images/products/hero/pepper-body-scrub-cutout.png"
-                    alt="Piperine black pepper body scrub"
-                  />
-                </div>
-                <div className="floating-product product-two">
-                  <img
-                    className="hero-product-cutout"
-                    src="/images/products/hero/blackpepper-candy-cutout.png"
-                    alt="Piperine black pepper candy"
-                  />
-                </div>
-                <div className="floating-product product-three">
-                  <img
-                    className="hero-product-cutout"
-                    src="/images/products/hero/blackpepper-tea-cutout.png"
-                    alt="Piperine black pepper tea"
-                  />
-                </div>
-                <div className="floating-product product-four">
-                  <img
-                    className="hero-product-cutout"
-                    src="/images/products/hero/blackpepper-spray-cutout.png"
-                    alt="Piperine black pepper spray"
-                  />
-                </div>
-                <span className="stage-note note-one">warming & earthy</span>
+                <img
+                  className="hero-full-photo"
+                  src="/images/hero-products.jpg"
+                  alt="Piperine wellness products including Black Pepper Body Scrub, Blackpepper Candy, Elegant Piperine Oil, and Black Pepper Tea"
+                />
+                <span className="stage-note note-one">warming &amp; earthy</span>
                 <span className="stage-note note-two">made in Kedah</span>
               </div>
               <button className="scroll-cue" onClick={() => scrollTo("categories")}>
