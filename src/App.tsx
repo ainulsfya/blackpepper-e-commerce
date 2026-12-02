@@ -1021,21 +1021,21 @@ function StorefrontView() {
                 <div className="floating-product product-two">
                   <img
                     className="hero-product-cutout"
-                    src="/images/products/hero/pepper-candy-cutout.png"
+                    src="/images/products/hero/blackpepper-candy-cutout.png"
                     alt="Piperine black pepper candy"
                   />
                 </div>
                 <div className="floating-product product-three">
                   <img
                     className="hero-product-cutout"
-                    src="/images/products/hero/pepper-leaf-tea-cutout.png"
+                    src="/images/products/hero/blackpepper-tea-cutout.png"
                     alt="Piperine black pepper tea"
                   />
                 </div>
                 <div className="floating-product product-four">
                   <img
                     className="hero-product-cutout"
-                    src="/images/products/hero/pocket-pepper-spray-cutout.png"
+                    src="/images/products/hero/blackpepper-spray-cutout.png"
                     alt="Piperine black pepper spray"
                   />
                 </div>
