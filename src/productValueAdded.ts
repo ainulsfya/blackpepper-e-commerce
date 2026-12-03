@@ -4,21 +4,7 @@ export type ProductValueAdded = {
   valueAddedImage?: string;
 };
 
-export function getProductBadge(productName: string): string | null {
-  const name = productName.toLowerCase();
-  if (name.includes("candy") || name.includes("spray")) {
-    return "New Product";
-  }
-  return null;
-}
 
-export function getProductRefillNote(productName: string): string | null {
-  const name = productName.toLowerCase();
-  if (name.includes("soap")) {
-    return "♻ Can refill for bottle";
-  }
-  return null;
-}
 
 export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
   candy: {
@@ -100,7 +86,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Paired with turmeric, red ginger, or lemongrass for enhanced absorption",
       "Biodegradable pyramid bags, 3-in-1 sachets & airtight tin canisters",
     ],
-    valueAddedImage: "/images/value added-tea.jpg",
+    valueAddedImage: "/images/value added_tea.jpg",
   },
 };
 
@@ -110,6 +96,22 @@ const DEFAULT_VALUE_ADDED: ProductValueAdded = {
     "Enhanced ingredients and practical packaging tailored for daily use",
   ],
 };
+
+export function getProductBadge(productName: string): string | null {
+  const name = productName.toLowerCase();
+  if (name.includes("candy") || name.includes("spray")) {
+    return "New Product";
+  }
+  return null;
+}
+
+export function getProductRefillNote(productName: string): string | null {
+  const name = productName.toLowerCase();
+  if (name.includes("soap")) {
+    return "♻ Can refill for bottle";
+  }
+  return null;
+}
 
 export function getProductValueAdded(productName: string): ProductValueAdded {
   const name = productName.toLowerCase();

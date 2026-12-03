@@ -1,6 +1,9 @@
 import { useState } from "react";
-import { getProductValueAdded, getProductBadge,
-  getProductRefillNote, } from "./productValueAdded";
+import {
+  getProductValueAdded,
+  getProductBadge,
+  getProductRefillNote,
+} from "./productValueAdded";
 
 type ProductHoverCardProps = {
   productId: string;
@@ -10,12 +13,13 @@ type ProductHoverCardProps = {
   price: number;
   category?: string;
   size?: string;
-  description?: string; // Optional custom description if passed from parent
+  description?: string;
   onAddToCart: () => void;
   onSelectProduct?: () => void;
 };
 
 export default function ProductHoverCard({
+  productId,
   productName,
   imageSrc,
   secondaryImageSrc,
@@ -32,9 +36,10 @@ export default function ProductHoverCard({
   const activeImage =
     hovered && secondaryImageSrc ? secondaryImageSrc : imageSrc;
 
-  // Uses passed description if available, otherwise pulls the first highlight from productValueAdded.ts
   const displayDescription =
     description || getProductValueAdded(productName).highlights[0];
+  const badgeLabel = getProductBadge(productName);
+  const refillNote = getProductRefillNote(productName);
 
   const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -45,6 +50,7 @@ export default function ProductHoverCard({
 
   return (
     <article
+      data-product-id={productId}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onClick={onSelectProduct}
@@ -62,6 +68,7 @@ export default function ProductHoverCard({
     >
       <div
         style={{
+          position: "relative",
           width: "100%",
           aspectRatio: "4 / 3",
           borderRadius: "10px",
@@ -69,6 +76,28 @@ export default function ProductHoverCard({
           backgroundColor: "#f6f0e4",
         }}
       >
+        {badgeLabel && (
+          <span
+            style={{
+              position: "absolute",
+              top: "10px",
+              left: "10px",
+              backgroundColor: "#c85a17",
+              color: "#ffffff",
+              fontSize: "11px",
+              fontWeight: 700,
+              letterSpacing: "0.04em",
+              textTransform: "uppercase",
+              padding: "4px 10px",
+              borderRadius: "999px",
+              zIndex: 1,
+              boxShadow: "0 2px 6px rgba(0, 0, 0, 0.15)",
+            }}
+          >
+            {badgeLabel}
+          </span>
+        )}
+
         <img
           src={activeImage || "/images/piperine-logo.png"}
           alt={productName}
@@ -92,7 +121,24 @@ export default function ProductHoverCard({
           <small style={{ color: "#7a7060", display: "block" }}>{size}</small>
         )}
 
-        {/* Product Description */}
+        {refillNote && (
+          <span
+            style={{
+              display: "inline-block",
+              marginTop: "4px",
+              padding: "2px 8px",
+              fontSize: "11px",
+              fontWeight: 600,
+              color: "#2d5a27",
+              backgroundColor: "#eef5ec",
+              border: "1px solid #cfe0cb",
+              borderRadius: "6px",
+            }}
+          >
+            {refillNote}
+          </span>
+        )}
+
         {displayDescription && (
           <p
             style={{
@@ -101,7 +147,7 @@ export default function ProductHoverCard({
               lineHeight: "1.4",
               color: "#5c5346",
               display: "-webkit-box",
-              WebkitLineClamp: 2, // Keeps card height neat at max 2 lines
+              WebkitLineClamp: 2,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
             }}
