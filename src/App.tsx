@@ -1009,7 +1009,7 @@ function StorefrontView() {
               <div className="hero-stage" aria-label="Featured Piperine products">
   <div className="hero-photo-collage">
     <img
-      src="public/images/products/hero/piperine homepage.jpg"
+      src="/images/products/hero/piperine homepage.jpg"
       alt="Piperine Blackpepper Candy"
     />
     
