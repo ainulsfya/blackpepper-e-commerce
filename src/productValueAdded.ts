@@ -83,7 +83,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Paired with turmeric, red ginger, or lemongrass for enhanced absorption",
       "Biodegradable pyramid bags, 3-in-1 sachets & airtight tin canisters",
     ],
-    valueAddedImage: "/images/value added_tea.jpg.jpeg",
+    valueAddedImage: "/images/value added-tea.jpg",
   },
 };
 

@@ -108,7 +108,7 @@ const products: Product[] = [
       "A fragrant herbal tea made with pepper leaves and selected botanicals. Each sachet is portioned for an easy, comforting cup at home or at work.",
     highlights: ["20 convenient sachets", "Naturally aromatic", "Caffeine-free herbal ritual"],
     howToUse: "Steep one sachet in hot water for 3–5 minutes. Enjoy warm, with honey if preferred.",
-    image: "/images/products/blackpepper-tea.jpg",
+    image: "/images/products/herbal-tea.jpg",
     imageAlt: "Piperine black pepper tea box",
     featured: true,
   },
@@ -1009,21 +1009,10 @@ function StorefrontView() {
               <div className="hero-stage" aria-label="Featured Piperine products">
   <div className="hero-photo-collage">
     <img
-      src="public/images/blackpepper-candy.jpg"
+      src="public/images/piperine homepage.jpg"
       alt="Piperine Blackpepper Candy"
     />
-    <img
-      src="public/images/blackpepper-body-scrub.jpg"
-      alt="Piperine Black Pepper Body Scrub"
-    />
-    <img
-      src="public/images/blackpepper-essential-oil.jpg"
-      alt="Piperine Elegant Essential Oil"
-    />
-    <img
-      src="public/images/blackpepper-tea.jpg"
-      alt="Piperine Black Pepper Tea"
-    />
+    
   </div>
   <span className="stage-note note-one">warming &amp; earthy</span>
   <span className="stage-note note-two">made in Kedah</span>
@@ -1505,6 +1494,9 @@ function StorefrontView() {
                 ))}
               </div>
               <small>© 2026 Piperine. Rooted locally, shared globally.</small>
+              <small>
+              You have 14 to 30 days from the date of delivery to request a return or exchange.
+              By browsing or buying from our website or store, you agree to follow these Terms and Conditions and any applicable local consumer laws.</small>
             </footer>
           </>
         )}
