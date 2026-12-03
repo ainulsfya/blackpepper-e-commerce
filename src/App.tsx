@@ -1036,22 +1036,22 @@ function StorefrontView() {
 
             <aside className="social-rail" aria-label="Social media links">
               <span>Follow the harvest</span>
-              <a href="https://instagram.com" target="_blank" rel="noreferrer" aria-label="Instagram">
+              <a href="https://www.instagram.com/piperine.world?jplx=a3NrYW51MjBzYmlj" target="_blank" rel="noreferrer" aria-label="Instagram">
                 <Icon name="instagram" />
               </a>
-              <a href="https://tiktok.com" target="_blank" rel="noreferrer" aria-label="TikTok">
+              <a href="https://tiktok.com/@piperine.world" target="_blank" rel="noreferrer" aria-label="TikTok">
                 <Icon name="tiktok" />
               </a>
               <a
                 className="wa"
-                href="https://wa.me/"
+                href="https://wa.me/601127426615"
                 target="_blank"
                 rel="noreferrer"
                 aria-label="WhatsApp"
               >
                 <Icon name="whatsapp" />
               </a>
-              <a href="https://threads.net" target="_blank" rel="noreferrer" aria-label="Threads">
+              <a href="https://www.threads.com/@piperine.world" target="_blank" rel="noreferrer" aria-label="Threads">
                 <Icon name="threads" />
               </a>
             </aside>
@@ -1504,7 +1504,7 @@ function StorefrontView() {
                   </a>
                 ))}
               </div>
-              <small>© 2025 Piperine. Rooted locally, shared globally.</small>
+              <small>© 2026 Piperine. Rooted locally, shared globally.</small>
             </footer>
           </>
         )}

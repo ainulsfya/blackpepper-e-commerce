@@ -11,7 +11,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Infused with ginger, kelulut honey, or mint; sugar-free & Halal options",
       "Pocket-sized resealable metal tins instead of standard plastic bags",
     ],
-    valueAddedImage: "/images/value-added-candy.jpg",
+    valueAddedImage: "/images/value added_candy.jpg.jpeg",
   },
   honey: {
     aspects: "Quality & Versatility • Convenience & Traceability",
@@ -19,7 +19,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Raw stingless bee honey for daily immunity & gourmet glazes",
       "10g–15g single-serve sachets + QR code to lab purity & farm origin",
     ],
-    valueAddedImage: "/images/value-added-honey.jpg",
+    valueAddedImage: "/images/value added_honey.jpg",
   },
   slimming: {
     aspects: "Active Ingredients • Applicator & Texture",
@@ -27,7 +27,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Paired with caffeine, green tea, or aloe vera for gentle firming",
       "Built-in massage roller-ball + fast-absorbing citrus/lemongrass gel",
     ],
-    valueAddedImage: "/images/value-added-slimming-gel.jpg",
+    valueAddedImage: "/images/value added_slimming gel.jpg",
   },
   cough: {
     aspects: "Herbal Synergy • Format & Clean Label",
@@ -35,7 +35,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Blended with licorice root, thyme, or elderberry for cough & phlegm relief",
       "Non-drowsy, alcohol-free formula + ready-to-drink liquid sachets",
     ],
-    valueAddedImage: "/images/value-added-cough-medicine.jpg",
+    valueAddedImage: "/images/value added_cough.jpg",
   },
   essential: {
     aspects: "Purity & Pre-Blends • Product Protection",
@@ -43,7 +43,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "100% pure steam-distilled oil + ready-to-use roll-on blends",
       "UV-protected amber/cobalt glass bottles with precision droppers",
     ],
-    valueAddedImage: "/images/value-added-essential-oil.jpg",
+    valueAddedImage: "/images/value added_essential oil.jpg.jpeg",
   },
   spray: {
     aspects: "Therapeutic Function • Bottle Design",
@@ -51,7 +51,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Blended with menthol, camphor, or magnesium for hot/cold relief",
       "360-degree continuous mist nozzle + 100ml home & 30ml mini combo",
     ],
-    valueAddedImage: "/images/value-added-spray.jpg",
+    valueAddedImage: "/images/value added_Spray Blackpepper_029.jpg.jpeg",
   },
   scrub: {
     aspects: "Exfoliation & Skin Care • Water-Safe Packaging",
@@ -75,7 +75,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Sports Recovery & Postnatal/Urut blends in non-greasy carrier oils",
       "Dark glass with lockable pump + 1L–5L spa & therapist bulk refills",
     ],
-    valueAddedImage: "/images/value-added-massage-oil.jpg",
+    valueAddedImage: "/images/value added_massage oil.jpg",
   },
   tea: {
     aspects: "Flavor & Health Synergy • Brewing Format",
@@ -83,7 +83,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Paired with turmeric, red ginger, or lemongrass for enhanced absorption",
       "Biodegradable pyramid bags, 3-in-1 sachets & airtight tin canisters",
     ],
-    valueAddedImage: "/images/value-added-tea.jpg",
+    valueAddedImage: "/images/value added_tea.jpg.jpeg",
   },
 };
 
