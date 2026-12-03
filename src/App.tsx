@@ -1016,29 +1016,53 @@ function StorefrontView() {
           minHeight: "460px",
         }}
       >
-        <div
-          className="hero-photo-collage"
-          style={{
-            width: "100%",
-            height: "100%",
-            maxWidth: "none",
-            maxHeight: "none",
-            overflow: "hidden",
-          }}
-        >
-          <img
-            src="/images/products/hero/piperine homepage.png"
-            alt="Piperine Blackpepper Candy"
-            style={{
-              width: "100%",
-              height: "100%",
-              maxWidth: "none",
-              maxHeight: "none",
-              objectFit: "cover",
-              display: "block",
-            }}
-          />
-        </div>
+       <div
+  className="hero-stage"
+  aria-label="Featured Piperine products"
+  style={{
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    minHeight: "520px",
+    overflow: "hidden",
+  }}
+>
+  <div
+    className="hero-photo-collage"
+    style={{
+      position: "absolute",
+      inset: 0,
+      width: "100%",
+      height: "100%",
+      maxWidth: "none",
+      maxHeight: "none",
+      margin: 0,
+      padding: 0,
+      borderRadius: 0,
+    }}
+  >
+    <img
+      src="/images/products/hero/piperine homepage.png"
+      alt="Piperine Blackpepper Candy"
+      style={{
+        position: "absolute",
+        inset: 0,
+        width: "100%",
+        height: "100%",
+        maxWidth: "none",
+        maxHeight: "none",
+        objectFit: "cover",
+        display: "block",
+      }}
+    />
+  </div>
+  <span className="stage-note note-one" style={{ zIndex: 2 }}>
+    warming &amp; earthy
+  </span>
+  <span className="stage-note note-two" style={{ zIndex: 2 }}>
+    made in Kedah
+  </span>
+</div>
         <span className="stage-note note-one">warming &amp; earthy</span>
         <span className="stage-note note-two">made in Kedah</span>
       </div>
