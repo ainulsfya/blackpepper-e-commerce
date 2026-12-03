@@ -1134,8 +1134,6 @@ function StorefrontView() {
         ))}
       </div>
     </section>
-  </>
-)}
             <section id="featured" className="featured">
               <div className="featured-title">
                 <p className="eyebrow">The local favourites</p>
@@ -1527,8 +1525,8 @@ function StorefrontView() {
           </>
         )}
       </main>
-
       <CartDrawer
+      
         adminPath="/admin"
         onNavigate={(path) => {
           if (path === "/admin") openAdmin();
@@ -1537,6 +1535,7 @@ function StorefrontView() {
       />
     </>
   );
+  
 }
 
 function App() {
