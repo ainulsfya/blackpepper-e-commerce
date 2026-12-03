@@ -1006,11 +1006,31 @@ function StorefrontView() {
                   </div>
                 </div>
               </div>
-              <div className="hero-stage" aria-label="Featured Piperine products">
-    <img
-      src="/images/products/hero/piperine homepage.png"
-      alt="Piperine Blackpepper Candy"
-    />
+              <div
+  className="hero-stage"
+  aria-label="Featured Piperine products"
+  style={{
+    position: "relative",
+    width: "100%",
+    height: "100%",
+    minHeight: "460px",
+    borderRadius: "16px",
+    overflow: "hidden",
+  }}
+>
+  <img
+    src="/images/products/hero/piperine homepage.png"
+    alt="Piperine Blackpepper Candy"
+    style={{
+      width: "100%",
+      height: "100%",
+      maxWidth: "none",
+      maxHeight: "none",
+      objectFit: "cover",
+      display: "block",
+    }}
+  />
+</div>
     
   </div>
   <span className="stage-note note-one">warming &amp; earthy</span>
