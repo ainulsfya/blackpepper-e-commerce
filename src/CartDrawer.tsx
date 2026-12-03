@@ -1,5 +1,9 @@
 import { useEffect, useState } from "react";
 import { useCart, type CartItem } from "./CartContext";
+import {
+  calculateOrderFees,
+  type ShippingRegion,
+} from "./shippingFees";
 
 type CartDrawerProps = {
   adminPath?: string;
@@ -31,15 +35,25 @@ export default function CartDrawer({
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
+  const [shippingRegion, setShippingRegion] = useState<ShippingRegion>("domestic");
+  const [includeCommercialFee, setIncludeCommercialFee] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"card" | "fpx" | "ewallet">("card");
   const [submitting, setSubmitting] = useState(false);
   const [checkoutError, setCheckoutError] = useState("");
   const [paidTotal, setPaidTotal] = useState(0);
 
+  const feeBreakdown = calculateOrderFees({
+    subtotal: totalPrice,
+    shippingRegion,
+    includeCommercialFee,
+  });
+
   useEffect(() => {
     if (isOpen) {
       setStep(initialStep);
       setCheckoutError("");
+      setShippingRegion("domestic");
+      setIncludeCommercialFee(false);
     }
   }, [isOpen, initialStep]);
 
@@ -94,8 +108,10 @@ export default function CartDrawer({
     }
 
     setSubmitting(true);
+    const amountToCharge = Number(feeBreakdown.total.toFixed(2));
+    const intlShippingToSave = Number(feeBreakdown.internationalShippingFee.toFixed(2));
+    const commercialFeeToSave = Number(feeBreakdown.commercialFee.toFixed(2));
 
-    const amountToCharge = Number(totalPrice.toFixed(2));
     const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
     const supabaseUrl = env.VITE_SUPABASE_URL;
     const supabaseKey = env.VITE_SUPABASE_ANON_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -119,6 +135,9 @@ export default function CartDrawer({
           customer_name: customerName.trim(),
           customer_email: customerEmail.trim(),
           delivery_address: deliveryAddress.trim(),
+          shipping_region: shippingRegion,
+          international_shipping_fee: intlShippingToSave,
+          commercial_fee: commercialFeeToSave,
           payment_method: paymentMethod,
           items: cart,
           total_amount: amountToCharge,
@@ -167,7 +186,6 @@ export default function CartDrawer({
               <h2 style={styles.greenHeaderTitle}>Completed</h2>
               <div style={{ width: 34 }} />
             </div>
-
             <div style={styles.completedBody}>
               <div style={styles.checkCircle}>
                 <span style={styles.checkMark}>✓</span>
@@ -203,7 +221,9 @@ export default function CartDrawer({
               </button>
               <span style={styles.totalBillText}>
                 Total Bill :{" "}
-                <strong style={{ color: "#d9822b" }}>RM {totalPrice.toFixed(2)}</strong>
+                <strong style={{ color: "#d9822b" }}>
+                  RM {feeBreakdown.total.toFixed(2)}
+                </strong>
               </span>
             </div>
 
@@ -220,7 +240,6 @@ export default function CartDrawer({
                 </div>
 
                 <div style={styles.routeConnector} />
-
                 <div style={styles.routeRow}>
                   <span style={styles.routeDot}>📍</span>
                   <div style={{ flex: 1 }}>
@@ -253,9 +272,57 @@ export default function CartDrawer({
                 </div>
               </div>
 
+              <div style={styles.feeSection}>
+                <h3 style={styles.sectionLabel}>Shipping &amp; Commercial Fees</h3>
+
+                <label style={styles.fieldLabel} htmlFor="shipping-region-select">
+                  Shipping Zone
+                </label>
+                <select
+                  id="shipping-region-select"
+                  value={shippingRegion}
+                  onChange={(e) => setShippingRegion(e.target.value as ShippingRegion)}
+                  style={styles.checkoutSelect}
+                >
+                  <option value="domestic">Malaysia / Domestic (RM 0.00)</option>
+                  <option value="international">
+                    International Shipping (+RM 25.00)
+                  </option>
+                </select>
+
+                <label style={styles.checkboxRow}>
+                  <input
+                    type="checkbox"
+                    checked={includeCommercialFee}
+                    onChange={(e) => setIncludeCommercialFee(e.target.checked)}
+                  />
+                  <span>Add Commercial / B2B Handling Fee (+RM 5.00)</span>
+                </label>
+
+                <div style={styles.summaryBox}>
+                  <div style={styles.summaryLine}>
+                    <span>Items Subtotal</span>
+                    <span>RM {feeBreakdown.subtotal.toFixed(2)}</span>
+                  </div>
+                  <div style={styles.summaryLine}>
+                    <span>International Shipping Fee</span>
+                    <span>RM {feeBreakdown.internationalShippingFee.toFixed(2)}</span>
+                  </div>
+                  <div style={styles.summaryLine}>
+                    <span>Commercial Fee</span>
+                    <span>RM {feeBreakdown.commercialFee.toFixed(2)}</span>
+                  </div>
+                  <div style={styles.summaryTotalLine}>
+                    <span>Total Bill</span>
+                    <strong style={{ color: "#2d5a27" }}>
+                      RM {feeBreakdown.total.toFixed(2)}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
               <div style={styles.paymentSection}>
                 <h3 style={styles.sectionLabel}>Payment Method</h3>
-
                 {[
                   { id: "card", label: "Credit / Debit Card", badge: "VISA • MC" },
                   { id: "fpx", label: "Online Banking (FPX)", badge: "MYR" },
@@ -317,7 +384,6 @@ export default function CartDrawer({
                 ✕
               </button>
             </div>
-
             <div style={styles.scrollBody}>
               {cart.length === 0 ? (
                 <div style={styles.emptyBox}>
@@ -391,7 +457,6 @@ export default function CartDrawer({
                 ))
               )}
             </div>
-
             {cart.length > 0 && (
               <div style={styles.bottomFooter}>
                 <div style={styles.dualPillBar}>
@@ -424,7 +489,6 @@ export default function CartDrawer({
     </div>
   );
 }
-
 const styles: Record<string, React.CSSProperties> = {
   backdrop: {
     position: "fixed",
@@ -699,6 +763,65 @@ const styles: Record<string, React.CSSProperties> = {
     border: "1px solid #d5c7ae",
     backgroundColor: "#faf6ee",
     fontSize: "13px",
+  },
+  feeSection: {
+    backgroundColor: "#ffffff",
+    borderRadius: "14px",
+    padding: "16px",
+    border: "1px solid #e7decb",
+    marginBottom: "16px",
+  },
+  fieldLabel: {
+    display: "block",
+    fontSize: "12.5px",
+    fontWeight: 600,
+    color: "#4a4236",
+    marginBottom: "6px",
+  },
+  checkoutSelect: {
+    width: "100%",
+    boxSizing: "border-box",
+    padding: "9px 12px",
+    borderRadius: "8px",
+    border: "1px solid #d5c7ae",
+    backgroundColor: "#faf6ee",
+    fontSize: "13px",
+    color: "#1f241d",
+  },
+  checkboxRow: {
+    display: "flex",
+    alignItems: "center",
+    gap: "8px",
+    marginTop: "12px",
+    fontSize: "13px",
+    fontWeight: 500,
+    color: "#1f241d",
+    cursor: "pointer",
+  },
+  summaryBox: {
+    marginTop: "14px",
+    paddingTop: "12px",
+    borderTop: "1px dashed #e5dccb",
+    display: "flex",
+    flexDirection: "column",
+    gap: "6px",
+    fontSize: "13px",
+    color: "#4a4236",
+  },
+  summaryLine: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  summaryTotalLine: {
+    display: "flex",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: "4px",
+    paddingTop: "8px",
+    borderTop: "1px solid #e5dccb",
+    fontSize: "14px",
+    color: "#1f241d",
   },
   paymentSection: {
     backgroundColor: "#ffffff",

@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { getProductValueAdded, getProductBadge,
+  getProductRefillNote, } from "./productValueAdded";
 
 type ProductHoverCardProps = {
   productId: string;
@@ -8,6 +10,7 @@ type ProductHoverCardProps = {
   price: number;
   category?: string;
   size?: string;
+  description?: string; // Optional custom description if passed from parent
   onAddToCart: () => void;
   onSelectProduct?: () => void;
 };
@@ -19,6 +22,7 @@ export default function ProductHoverCard({
   price,
   category,
   size,
+  description,
   onAddToCart,
   onSelectProduct,
 }: ProductHoverCardProps) {
@@ -27,6 +31,10 @@ export default function ProductHoverCard({
 
   const activeImage =
     hovered && secondaryImageSrc ? secondaryImageSrc : imageSrc;
+
+  // Uses passed description if available, otherwise pulls the first highlight from productValueAdded.ts
+  const displayDescription =
+    description || getProductValueAdded(productName).highlights[0];
 
   const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
@@ -73,7 +81,7 @@ export default function ProductHoverCard({
         />
       </div>
 
-      <div>
+      <div style={{ flex: 1 }}>
         {category && (
           <small style={{ color: "#6d6252", display: "block" }}>
             {category}
@@ -83,6 +91,25 @@ export default function ProductHoverCard({
         {size && (
           <small style={{ color: "#7a7060", display: "block" }}>{size}</small>
         )}
+
+        {/* Product Description */}
+        {displayDescription && (
+          <p
+            style={{
+              margin: "6px 0 10px",
+              fontSize: "13px",
+              lineHeight: "1.4",
+              color: "#5c5346",
+              display: "-webkit-box",
+              WebkitLineClamp: 2, // Keeps card height neat at max 2 lines
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
+            }}
+          >
+            {displayDescription}
+          </p>
+        )}
+
         <strong style={{ color: "#2d5a27", fontSize: "15px" }}>
           RM {Number(price || 0).toFixed(2)}
         </strong>

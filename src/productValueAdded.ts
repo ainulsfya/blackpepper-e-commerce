@@ -4,6 +4,22 @@ export type ProductValueAdded = {
   valueAddedImage?: string;
 };
 
+export function getProductBadge(productName: string): string | null {
+  const name = productName.toLowerCase();
+  if (name.includes("candy") || name.includes("spray")) {
+    return "New Product";
+  }
+  return null;
+}
+
+export function getProductRefillNote(productName: string): string | null {
+  const name = productName.toLowerCase();
+  if (name.includes("soap")) {
+    return "♻ Can refill for bottle";
+  }
+  return null;
+}
+
 export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
   candy: {
     aspects: "Formulation & Health • Packaging",
@@ -62,8 +78,9 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
     valueAddedImage: "/images/value-added-scrub.jpg",
   },
   soap: {
-    aspects: "Skin Benefits • Aesthetics & Eco-Friendly",
+    aspects: "Skin Benefits • Aesthetics & Eco-Friendly • Refillable",
     highlights: [
+      "Can refill for bottle — eco-friendly & cost-saving refill option",
       "Charcoal, goat's milk, or turmeric blends with artisanal textures",
       "Biodegradable seed paper or kraft bands highlighting Sarawak origin",
     ],

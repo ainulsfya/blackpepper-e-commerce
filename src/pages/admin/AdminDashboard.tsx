@@ -31,6 +31,13 @@ type Order = {
   delivery_address?: string;
   payment_method?: string;
   items?: OrderItem[];
+  shippingRegion?: "domestic" | "international";
+  internationalShippingFee?: number;
+  commercialFee?: number;
+  shipping_region?: "domestic" | "international" | string;
+  international_shipping_fee?: number;
+  commercial_fee?: number;
+  total?: number;
   total_amount: number;
   status: string;
   created_at: string;
@@ -130,7 +137,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const totalRevenue = orders
     .filter((o) => o.status !== "Cancelled")
-    .reduce((sum, order) => sum + Number(order.total_amount), 0);
+    .reduce((sum, order) => sum + Number(order.total ?? order.total_amount ?? 0), 0);
 
   const uniqueCustomers = Array.from(
     new Map(orders.map((o) => [o.customer_email, o])).values()
@@ -199,7 +206,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       <li key={order.id} style={styles.activityItem}>
                         <span>
                           <strong>{order.customer_name}</strong> placed an order worth{" "}
-                          <strong>RM {Number(order.total_amount).toFixed(2)}</strong>
+                          <strong>
+                            RM {Number(order.total ?? order.total_amount ?? 0).toFixed(2)}
+                          </strong>
                         </span>
                         <span style={styles.badge}>{order.status}</span>
                       </li>
@@ -349,61 +358,93 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     </tr>
                   </thead>
                   <tbody>
-                    {orders.map((order) => (
-                      <tr key={order.id}>
-                        <td style={styles.td}>{order.id.slice(0, 8)}...</td>
-                        <td style={styles.td}>
-                          <strong>{order.customer_name}</strong>
-                          <br />
-                          <small>{order.customer_email}</small>
-                          {order.delivery_address && (
-                            <>
-                              <br />
-                              <small style={{ color: "#555" }}>
-                                {order.delivery_address}
+                    {orders.map((order) => {
+                      const intlShipping = Number(
+                        order.internationalShippingFee ??
+                          order.international_shipping_fee ??
+                          0
+                      );
+                      const commercialFee = Number(
+                        order.commercialFee ?? order.commercial_fee ?? 0
+                      );
+                      const orderTotal = Number(
+                        order.total ?? order.total_amount ?? 0
+                      );
+
+                      return (
+                        <tr key={order.id}>
+                          <td style={styles.td}>{order.id.slice(0, 8)}...</td>
+                          <td style={styles.td}>
+                            <strong>{order.customer_name}</strong>
+                            <br />
+                            <small>{order.customer_email}</small>
+                            {order.delivery_address && (
+                              <>
+                                <br />
+                                <small style={{ color: "#555" }}>
+                                  {order.delivery_address}
+                                </small>
+                              </>
+                            )}
+                          </td>
+                          <td style={styles.td}>
+                            {Array.isArray(order.items) && order.items.length > 0 ? (
+                              <ul
+                                style={{
+                                  margin: 0,
+                                  paddingLeft: "16px",
+                                  fontSize: "13px",
+                                }}
+                              >
+                                {order.items.map((item, idx) => (
+                                  <li key={`${item.id ?? item.name}-${idx}`}>
+                                    {item.quantity}× {item.name}
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : (
+                              <small>—</small>
+                            )}
+                          </td>
+                          <td style={styles.td}>
+                            {order.payment_method
+                              ? order.payment_method.toUpperCase()
+                              : "—"}
+                          </td>
+                          <td style={styles.td}>
+                            <div>RM {orderTotal.toFixed(2)}</div>
+                            {intlShipping > 0 && (
+                              <small style={{ display: "block", color: "#5c5346" }}>
+                                Intl. Shipping: RM {intlShipping.toFixed(2)}
                               </small>
-                            </>
-                          )}
-                        </td>
-                        <td style={styles.td}>
-                          {Array.isArray(order.items) && order.items.length > 0 ? (
-                            <ul style={{ margin: 0, paddingLeft: "16px", fontSize: "13px" }}>
-                              {order.items.map((item, idx) => (
-                                <li key={`${item.id ?? item.name}-${idx}`}>
-                                  {item.quantity}× {item.name}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : (
-                            <small>—</small>
-                          )}
-                        </td>
-                        <td style={styles.td}>
-                          {order.payment_method ? order.payment_method.toUpperCase() : "—"}
-                        </td>
-                        <td style={styles.td}>
-                          RM {Number(order.total_amount).toFixed(2)}
-                        </td>
-                        <td style={styles.td}>
-                          {new Date(order.created_at).toLocaleDateString()}
-                        </td>
-                        <td style={styles.td}>
-                          <select
-                            value={order.status}
-                            onChange={(e) =>
-                              handleOrderStatus(order.id, e.target.value)
-                            }
-                            style={styles.input}
-                          >
-                            <option value="Pending">Pending</option>
-                            <option value="Processing">Processing</option>
-                            <option value="Shipped">Shipped</option>
-                            <option value="Delivered">Delivered</option>
-                            <option value="Cancelled">Cancelled</option>
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
+                            )}
+                            {commercialFee > 0 && (
+                              <small style={{ display: "block", color: "#5c5346" }}>
+                                Commercial Fee: RM {commercialFee.toFixed(2)}
+                              </small>
+                            )}
+                          </td>
+                          <td style={styles.td}>
+                            {new Date(order.created_at).toLocaleDateString()}
+                          </td>
+                          <td style={styles.td}>
+                            <select
+                              value={order.status}
+                              onChange={(e) =>
+                                handleOrderStatus(order.id, e.target.value)
+                              }
+                              style={styles.input}
+                            >
+                              <option value="Pending">Pending</option>
+                              <option value="Processing">Processing</option>
+                              <option value="Shipped">Shipped</option>
+                              <option value="Delivered">Delivered</option>
+                              <option value="Cancelled">Cancelled</option>
+                            </select>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -427,7 +468,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                         (o) => o.customer_email === cust.customer_email
                       );
                       const spent = custOrders.reduce(
-                        (sum, o) => sum + Number(o.total_amount),
+                        (sum, o) => sum + Number(o.total ?? o.total_amount ?? 0),
                         0
                       );
                       return (
