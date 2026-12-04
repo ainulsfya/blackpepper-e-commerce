@@ -7,6 +7,16 @@ import { getProductValueAdded } from "./productValueAdded";
 import { CartProvider, useCart } from "./CartContext";
 import CartDrawer from "./CartDrawer";
 
+function App() {
+
+
+return (
+    <CartProvider>
+      <StorefrontView />
+    </CartProvider>
+  );
+}
+
 type Product = {
   name: string;
   category: string;
@@ -29,16 +39,6 @@ type ChatMessage = {
   text: string;
 };
 
-
-<CartDrawer
-  // ...your existing props (isOpen, onClose, cart, etc.)
-  onOpenPolicy={(type) => {
-    setIsCartOpen(false); // optional: closes drawer so modal is front-and-center
-    setActivePolicy(type);
-  }}
-/>
-
-const [activePolicy, setActivePolicy] = useState<'terms' | 'returns' | null>(null);
 
 const videos = [
   { id: 1, title: "Body Scrub", src: "/videos/body_scrub-vid.mp4" },
@@ -858,13 +858,6 @@ function StorefrontView() {
     );
   }
 
-  function setIsSearchOpen(isOpen: boolean): void {
-    if (isOpen) {
-      openFinder();
-    } else {
-      returnHome();
-    }
-  }
 
   function setSearchQuery(query: string): void {
     setSearchQueryState(query);
@@ -909,7 +902,7 @@ function StorefrontView() {
             >
               <Icon name="search" />
               <button
-  onClick={() => setIsSearchOpen(true)}
+  
   aria-label="Search products"
   className="p-2 rounded-full border border-stone-300 hover:bg-stone-100 transition"
 >
@@ -1674,22 +1667,6 @@ function StorefrontView() {
                   </a>
                 ))}
               </div>
-
-
-              <button
-    type="button"
-    onClick={() => setActivePolicy('terms')}
-    className="underline underline-offset-4 hover:opacity-70 transition cursor-pointer"
-  >
-    TERMS &amp; CONDITIONS
-  </button>
-  <button
-    type="button"
-    onClick={() => setActivePolicy('returns')}
-    className="underline underline-offset-4 hover:opacity-70 transition cursor-pointer"
-  >
-    RETURN POLICY
-  </button>
               <small>© 2026 Piperine. Rooted locally, shared globally.</small>
               <small>
               You have 14 to 30 days from the date of delivery to request a return or exchange.
@@ -1768,186 +1745,11 @@ function StorefrontView() {
               </button>
             </form>
           </div>
-          {setIsSearchOpen && (
-  <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-start justify-center pt-20 px-4">
-    <div className="bg-[#FAF7F2] w-full max-w-xl rounded-2xl shadow-2xl border border-stone-200 overflow-hidden">
-      {/* Search Input Header */}
-      <div className="flex items-center px-4 py-3 border-b border-stone-200">
-        <span className="w-5 h-5 text-stone-400 mr-3"><Icon name="search" /></span>
-        <input
-          type="text"
-          autoFocus
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Search pepper candy, honey, tea, scrub..."
-          className="w-full bg-transparent outline-none text-[#1B3B2B] placeholder-stone-400"
-        />
-        <button
-          onClick={() => {
-            setIsSearchOpen(false);
-            setSearchQuery('');
-          }}
-          className="p-1 text-stone-500 hover:text-stone-800"
-        >
-          <span className="block w-5 h-5"><Icon name="close" /></span>
-        </button>
-      </div>
-
-      {/* Live Search Results */}
-      <div className="max-h-80 overflow-y-auto p-4 space-y-2">
-        {searchQuery.trim() === '' ? (
-          <p className="text-sm text-stone-500 text-center py-4">
-            Type a product name or category (e.g., F&amp;B, Personal Care, Safety)...
-          </p>
-        ) : filteredProducts.length > 0 ? (
-          filteredProducts.map((item) => (
-            <div
-              key={item.name}
-              onClick={() => {
-                setIsSearchOpen(false);
-                // Scrolls to your catalogue section (or opens your product detail modal)
-                document.getElementById('catalogue')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              className="flex items-center justify-between p-3 rounded-xl hover:bg-stone-200/60 cursor-pointer transition"
-            >
-              <div>
-                <p className="font-semibold text-[#1B3B2B]">{item.name}</p>
-                <p className="text-xs text-stone-500 uppercase tracking-wider">{item.category}</p>
-              </div>
-              <span className="font-medium text-[#C85A32]">{item.price}</span>
-            </div>
-          ))
-        ) : (
-          <p className="text-sm text-stone-500 text-center py-4">
-            No products found matching "{searchQuery}"
-          </p>
-        )}
-      </div>
-    </div>
-  </div>
-)}
-
-
-{activePolicy && (
-  <div
-    onClick={() => setActivePolicy(null)}
-    className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
-  >
-    <div
-      onClick={(e) => e.stopPropagation()}
-      className="bg-[#FAF7F2] text-[#1B3B2B] w-full max-w-lg rounded-2xl shadow-2xl border border-stone-200 overflow-hidden"
-    >
-      {/* Modal Header */}
-      <div className="flex items-center justify-between px-6 py-4 border-b border-stone-200">
-        <h3 className="font-serif text-xl font-semibold">
-          {activePolicy === 'terms' ? 'Terms & Conditions' : 'Return & Refund Policy'}
-        </h3>
-        <button
-          onClick={() => setActivePolicy(null)}
-          className="p-1 text-stone-500 hover:text-stone-900 text-lg leading-none"
-          aria-label="Close policy modal"
-        >
-          ✕
-        </button>
-      </div>
-
-      {/* Modal Body */}
-      <div className="p-6 max-h-[70vh] overflow-y-auto space-y-4 text-sm leading-relaxed text-stone-700">
-        {activePolicy === 'terms' ? (
-          <>
-            <p>
-              Welcome to <strong>Piperine</strong>. By browsing or purchasing from our website or store, you agree to comply with these Terms &amp; Conditions and all applicable Malaysian consumer laws.
-            </p>
-            <div>
-              <h4 className="font-semibold text-[#1B3B2B] mb-1">1. Products &amp; Small-Batch Craft</h4>
-              <p>
-                All Piperine products are crafted in small batches using locally sourced Kuala Nerang black pepper. Natural variations in aroma, color, and texture are normal and reflect authentic botanical ingredients.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-[#1B3B2B] mb-1">2. Orders &amp; Pricing</h4>
-              <p>
-                All prices are listed in Malaysian Ringgit (RM). Orders are confirmed once payment is verified. We reserve the right to update product availability and pricing without prior notice.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-[#1B3B2B] mb-1">3. Usage &amp; Safety</h4>
-              <p>
-                Please read ingredient labels carefully before use, especially for F&amp;B items (Pepper Honey, Herbal Tea, Pepper Candy) and topical formulations (Massage Oil, Essential Oil, Body Scrub, Slimming Gel). Discontinue topical use if irritation occurs.
-              </p>
-            </div>
-          </>
-        ) : (
-          <>
-            <p>
-              You have <strong>14 to 30 days</strong> from the date of delivery to request a return, replacement, or refund.
-            </p>
-            <div>
-              <h4 className="font-semibold text-[#1B3B2B] mb-1">1. Eligibility for Returns</h4>
-              <p>
-                To be eligible, items must be unused, unopened, in their original sealed packaging, and accompanied by proof of purchase.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-[#1B3B2B] mb-1">2. Hygiene &amp; Consumable Exclusions</h4>
-              <p>
-                For health and hygiene reasons, opened Food &amp; Beverage items (Pepper Candy, Pepper Honey, Herbal Tea) and opened Personal Care / Healthcare products (Body Scrub, Oils, Soap, Spray) cannot be returned unless they arrived damaged, defective, or incorrect.
-              </p>
-            </div>
-            <div>
-              <h4 className="font-semibold text-[#1B3B2B] mb-1">3. How to Request a Return</h4>
-              <p>
-                Contact us within 14–30 days of receiving your parcel via email at{' '}
-                <a href="mailto:hellopiperine@gmail.com" className="underline text-[#C85A32]">
-                  hellopiperine@gmail.com
-                </a>{' '}
-                or WhatsApp with your order details and photos of the item.
-              </p>
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Modal Footer */}
-      <div className="px-6 py-3 border-t border-stone-200 flex justify-end">
-        <button
-          onClick={() => setActivePolicy(null)}
-          className="px-5 py-2 rounded-full bg-[#1B3B2B] text-[#FAF7F2] text-xs uppercase tracking-wider hover:opacity-90 transition"
-        >
-          Close
-        </button>
-      </div>
-    </div>
-  </div>
-)}
-
         </div>
       )}
     </>
   );
 }
 
-function App() {
-
-const [isSearchOpen, setIsSearchOpen] = useState(false);
-const [searchQuery, setSearchQuery] = useState('');
-
-const filteredProducts = products.filter((product) =>
-  product.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-  product.category.toLowerCase().includes(searchQuery.toLowerCase()) ||
-  (product.description && product.description.toLowerCase().includes(searchQuery.toLowerCase()))
-);
-
-  return (
-    <CartProvider>
-      <StorefrontView />
-    </CartProvider>
-  );
-}
-
-
-
 export default App;
 export { ProductHoverCard };
-  
-
