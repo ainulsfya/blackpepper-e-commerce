@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
 import ProductHoverCard from "./ProductHoverCard";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
@@ -28,6 +28,43 @@ type ChatMessage = {
   from: "bot" | "customer";
   text: string;
 };
+
+
+
+const videos = [
+  { id: 1, title: "Body Scrub", src: "public/videos/body_scrub-vid.mp4" },
+  { id: 2, title: "Masssage Oil", src: "public/videos/massage_oil-vid.mp4" },
+  { id: 3, title: "Herbal Tea", src: "public/videos/herbal_tea-vid.mp4" },
+];
+
+export function VideoGallery() {
+  return (
+    <section className="max-w-6xl mx-auto px-4 py-12">
+      <h2 className="text-2xl font-bold text-center mb-8">Featured Videos</h2>
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        {videos.map((video) => (
+          <div
+            key={video.id}
+            className="rounded-xl overflow-hidden shadow-md bg-white border border-gray-100"
+          >
+            <video
+              controls
+              preload="metadata"
+              playsInline
+              className="w-full aspect-video object-cover bg-black"
+            >
+              <source src={video.src} type="video/mp4" />
+              Your browser does not support the video tag.
+            </video>
+            <div className="p-4">
+              <h3 className="font-semibold text-base">{video.title}</h3>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 
 const categories = [
   { name: "F&B", description: "Honey, tea & pepper candy", number: "01" },
@@ -622,6 +659,63 @@ function StorefrontView() {
   const [messageSent, setMessageSent] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [finderOpen, setFinderOpen] = useState(window.location.hash === "#product-finder");
+  const [isCircleOpen, setIsCircleOpen] = useState(false);
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const handleOpenCircle = () => {
+    setStatusMessage(null);
+    setIsCircleOpen(true);
+  };
+
+  const handleJoinCircleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const name = customerName.trim();
+    const email = customerEmail.trim().toLowerCase();
+
+    if (!name || !email) {
+      setStatusMessage({ type: "error", text: "Please enter both your name and email address." });
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const registrations = JSON.parse(localStorage.getItem("piperine-loyal-customers") || "[]") as {
+        name: string;
+        email: string;
+      }[];
+      if (registrations.some((registration) => registration.email === email)) {
+        setStatusMessage({
+          type: "error",
+          text: "This email is already registered in the Piperine Circle.",
+        });
+        return;
+      }
+
+      localStorage.setItem(
+        "piperine-loyal-customers",
+        JSON.stringify([...registrations, { name, email }]),
+      );
+      setStatusMessage({
+        type: "success",
+        text: "Welcome to the Piperine Circle! Your details have been saved.",
+      });
+      setCustomerName("");
+      setCustomerEmail("");
+    } catch {
+      setStatusMessage({
+        type: "error",
+        text: "Could not complete registration. Please try again.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const filtered = useMemo(
     () =>
@@ -1042,7 +1136,7 @@ function StorefrontView() {
     }}
   >
     <img
-      src="/images/products/hero/piperine homepage.png"
+      src="/images/products/hero/product_image_homepage.jpg"
       alt="Piperine Blackpepper Candy"
       style={{
         position: "absolute",
@@ -1056,14 +1150,12 @@ function StorefrontView() {
       }}
     />
   </div>
-  <span className="stage-note note-one" style={{ zIndex: 2 }}>
-    warming &amp; earthy
-  </span>
+  
   <span className="stage-note note-two" style={{ zIndex: 2 }}>
     made in Kedah
   </span>
 </div>
-        <span className="stage-note note-one">warming &amp; earthy</span>
+        
         <span className="stage-note note-two">made in Kedah</span>
       </div>
       <button className="scroll-cue" onClick={() => scrollTo("categories")}>
@@ -1281,7 +1373,7 @@ function StorefrontView() {
                     <b>03</b> Birthday rewards
                   </span>
                 </div>
-                <button className="primary-btn" onClick={() => scrollTo("contact")}>
+                <button className="primary-btn" onClick={handleOpenCircle}>
                   Join the Circle <Icon name="arrow" />
                 </button>
               </div>
@@ -1467,7 +1559,7 @@ function StorefrontView() {
                   wholesale enquiries, and worldwide orders.
                 </p>
                 <div className="contact-details">
-                  <a href="mailto:hello@piperine.my">hello@piperine.my</a>
+                  <a href="mailto:hellopiperine@gmail.com">hellopiperine@gmail.com</a>
                   <span>Kuala Nerang, Kedah, Malaysia</span>
                 </div>
               </div>
@@ -1507,7 +1599,7 @@ function StorefrontView() {
               </form>
               <div className="contact-whatsapp">
                 <span>Prefer a quick reply?</span>
-                <a href="https://wa.me/" target="_blank" rel="noreferrer">
+                <a href="https://wa.me/601127426615" target="_blank" rel="noreferrer">
                   Chat on WhatsApp <Icon name="arrow" />
                 </a>
               </div>
@@ -1557,9 +1649,72 @@ function StorefrontView() {
         }}
         onBrowseCatalogue={() => scrollTo("catalogue")}
       />
+      {isCircleOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="relative w-full max-w-md border border-[#d49b35]/40 bg-[#123524] p-6 text-[#f7f3e8] shadow-xl">
+            <button
+              type="button"
+              onClick={() => setIsCircleOpen(false)}
+              aria-label="Close modal"
+              className="absolute right-4 top-4 text-xl leading-none text-[#f7f3e8]/80 hover:text-[#d49b35]"
+            >
+              ×
+            </button>
+            <p className="mb-2 text-xs uppercase tracking-[0.2em] text-[#d49b35]">Piperine Circle</p>
+            <h2 className="mb-2 font-serif text-2xl font-semibold">Join as a Loyal Customer</h2>
+            <p className="mb-6 text-sm text-[#f7f3e8]/80">
+              Register with your name and email for early access, members-only bundles, and birthday rewards.
+            </p>
+            <form onSubmit={handleJoinCircleSubmit} className="space-y-4">
+              <div>
+                <label htmlFor="circle-name" className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90">
+                  Full Name
+                </label>
+                <input
+                  id="circle-name"
+                  type="text"
+                  required
+                  value={customerName}
+                  onChange={(event) => setCustomerName(event.target.value)}
+                  placeholder="Your name"
+                  className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="circle-email" className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90">
+                  Email Address
+                </label>
+                <input
+                  id="circle-email"
+                  type="email"
+                  required
+                  value={customerEmail}
+                  onChange={(event) => setCustomerEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                />
+              </div>
+              {statusMessage && (
+                <p
+                  role="status"
+                  className={`text-sm ${statusMessage.type === "success" ? "text-emerald-300" : "text-amber-300"}`}
+                >
+                  {statusMessage.text}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={submitting}
+                className="w-full bg-[#d49b35] py-3 text-sm font-semibold uppercase tracking-wider text-[#123524] transition hover:bg-[#c28b2b] disabled:opacity-60"
+              >
+                {submitting ? "Joining..." : "Complete Registration"}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </>
   );
-  
 }
 
 function App() {
@@ -1569,6 +1724,8 @@ function App() {
     </CartProvider>
   );
 }
+
+
 
 export default App;
 export { ProductHoverCard };

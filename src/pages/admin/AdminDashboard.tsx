@@ -43,6 +43,13 @@ type Order = {
   created_at: string;
 };
 
+type LoyalCustomer = {
+  id: string;
+  name: string;
+  email: string;
+  joined_at: string;
+};
+
 type Tab = "overview" | "products" | "orders" | "customers" | "analytics";
 
 type AdminDashboardProps = {
@@ -55,6 +62,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [loyalCustomers, setLoyalCustomers] = useState<LoyalCustomer[]>([]);
+  const [loyalSearch, setLoyalSearch] = useState("");
 
   const [newProduct, setNewProduct] = useState({
     name: "",
@@ -63,7 +72,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     stock: 0,
     description: "",
   });
-
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -82,6 +90,12 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       .select("*")
       .order("created_at", { ascending: false });
     if (orderData) setOrders(orderData);
+
+    const { data: loyalData } = await supabase
+      .from("loyal_customers")
+      .select("id, name, email, joined_at")
+      .order("joined_at", { ascending: false });
+    if (loyalData) setLoyalCustomers(loyalData);
 
     setLoading(false);
   }
@@ -135,12 +149,27 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     }
   }
 
+  async function handleDeleteLoyalCustomer(id: string) {
+    const { error } = await supabase
+      .from("loyal_customers")
+      .delete()
+      .eq("id", id);
+    if (!error) {
+      setLoyalCustomers((prev) => prev.filter((item) => item.id !== id));
+    }
+  }
   const totalRevenue = orders
     .filter((o) => o.status !== "Cancelled")
     .reduce((sum, order) => sum + Number(order.total ?? order.total_amount ?? 0), 0);
 
   const uniqueCustomers = Array.from(
     new Map(orders.map((o) => [o.customer_email, o])).values()
+  );
+
+  const filteredLoyalCustomers = loyalCustomers.filter(
+    (c) =>
+      c.name.toLowerCase().includes(loyalSearch.toLowerCase()) ||
+      c.email.toLowerCase().includes(loyalSearch.toLowerCase())
   );
 
   return (
@@ -218,7 +247,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </div>
               </div>
             )}
-
             {activeTab === "products" && (
               <div>
                 <h1>Product & Stock Management</h1>
@@ -341,7 +369,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </table>
               </div>
             )}
-
             {activeTab === "orders" && (
               <div>
                 <h1>Order Management</h1>
@@ -449,7 +476,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </table>
               </div>
             )}
-
             {activeTab === "customers" && (
               <div>
                 <h1>Customers ({uniqueCustomers.length})</h1>
@@ -482,6 +508,77 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     })}
                   </tbody>
                 </table>
+
+                <div style={{ marginTop: "32px" }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      flexWrap: "wrap",
+                      gap: "12px",
+                      marginBottom: "16px",
+                    }}
+                  >
+                    <h2 style={{ margin: 0 }}>
+                      Loyal Customers — Piperine Circle ({loyalCustomers.length})
+                    </h2>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <input
+                        type="text"
+                        placeholder="Search loyal customer..."
+                        value={loyalSearch}
+                        onChange={(e) => setLoyalSearch(e.target.value)}
+                        style={styles.input}
+                      />
+                      <button
+                        type="button"
+                        onClick={fetchDashboardData}
+                        style={styles.primaryBtn}
+                      >
+                        Refresh
+                      </button>
+                    </div>
+                  </div>
+
+                  <table style={styles.table}>
+                    <thead>
+                      <tr>
+                        <th style={styles.th}>Name</th>
+                        <th style={styles.th}>Email</th>
+                        <th style={styles.th}>Joined Date</th>
+                        <th style={styles.th}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filteredLoyalCustomers.map((member) => (
+                        <tr key={member.id}>
+                          <td style={styles.td}>{member.name}</td>
+                          <td style={styles.td}>{member.email}</td>
+                          <td style={styles.td}>
+                            {new Date(member.joined_at).toLocaleDateString()}
+                          </td>
+                          <td style={styles.td}>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteLoyalCustomer(member.id)}
+                              style={styles.stockBtn}
+                            >
+                              Remove
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                      {filteredLoyalCustomers.length === 0 && (
+                        <tr>
+                          <td style={styles.td} colSpan={4}>
+                            No loyal customers registered yet.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
 
@@ -546,7 +643,6 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     </div>
   );
 }
-
 const styles: Record<string, React.CSSProperties> = {
   container: {
     display: "flex",

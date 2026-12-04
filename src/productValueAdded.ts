@@ -29,7 +29,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
       "Paired with caffeine, green tea, or aloe vera for gentle firming",
       "Built-in massage roller-ball + fast-absorbing citrus/lemongrass gel",
     ],
-    valueAddedImage: "/images/value added_slimming gel.jpg",
+    valueAddedImage: "/images/value added_slimming gel.png",
   },
   cough: {
     aspects: "Herbal Synergy • Format & Clean Label",
