@@ -22,6 +22,7 @@ export type CartItem = {
 type ViewMode = "store" | "admin";
 
 type CartContextType = {
+  
   cart: CartItem[];
   totalItems: number;
   totalPrice: number;
@@ -38,6 +39,10 @@ type CartContextType = {
   clearCart: () => void;
 };
 
+const setIsCartOpen: any = (isOpen: boolean) => {
+  const event = new CustomEvent("cartOpenChange", { detail: isOpen });
+  window.dispatchEvent(event);
+}
 const CartContext = createContext<CartContextType | null>(null);
 const STORAGE_KEY = "piperine_cart";
 

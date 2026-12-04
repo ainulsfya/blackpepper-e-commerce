@@ -163,6 +163,37 @@ export default function CartDrawer({
     setStep("completed");
   }
 
+  function handleCheckout(event: React.MouseEvent<HTMLButtonElement>): void {
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (submitting) return;
+    if (cart.length === 0) {
+      setCheckoutError("Your cart is empty.");
+      return;
+    }
+
+    setCheckoutError("");
+    setStep("checkout");
+  }
+
+  function onOpenPolicy(arg0: string): void {
+    const policyPaths: Record<string, string> = {
+      terms: "/terms-and-conditions",
+      returns: "/return-policy",
+    };
+    const path = policyPaths[arg0];
+    if (!path) return;
+
+    handleClose();
+    if (onNavigate) {
+      onNavigate(path);
+      return;
+    }
+    window.history.pushState({}, "", path);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }
+
   return (
     <div
       role="presentation"
@@ -478,6 +509,37 @@ export default function CartDrawer({
                     onClick={() => setStep("checkout")}
                     style={styles.dualPillRightBtn}
                   >
+                    {/* Policy & Return Micro-Notice — Place directly above your Checkout button */}
+<div className="mb-3 rounded-xl bg-stone-200/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-stone-600">
+  <p>
+    ✓ <strong>14–30 day return window</strong> on unopened items.{' '}
+    By proceeding to checkout, you agree to Piperine&apos;s{' '}
+    <button
+      type="button"
+      onClick={() => onOpenPolicy?.('terms')}
+      className="underline font-medium text-[#1B3B2B] hover:opacity-75"
+    >
+      Terms &amp; Conditions
+    </button>{' '}
+    and{' '}
+    <button
+      type="button"
+      onClick={() => onOpenPolicy?.('returns')}
+      className="underline font-medium text-[#1B3B2B] hover:opacity-75"
+    >
+      Return Policy
+    </button>
+    .
+  </p>
+</div>
+
+{/* Your existing Checkout Button goes right below here */}
+<button
+  onClick={handleCheckout}
+  className="w-full py-3.5 rounded-full bg-[#1B3B2B] text-[#FAF7F2] font-medium tracking-wider uppercase text-xs hover:opacity-90 transition"
+>
+  Proceed to Checkout
+</button>
                     Place Order
                   </button>
                 </div>
