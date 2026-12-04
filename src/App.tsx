@@ -900,14 +900,14 @@ function StorefrontView() {
               aria-label="Open product recommendations and search"
               title="Product recommendations"
             >
-              <Icon name="search" />
+              
               <button
   
   aria-label="Search products"
   className="p-2 rounded-full border border-stone-300 hover:bg-stone-100 transition"
->
-  <Icon name="search" />
+><Icon name="search" />
 </button>
+  
             </button>
             <button
               className="nav-icon-button wishlist-button"
@@ -1183,12 +1183,10 @@ function StorefrontView() {
     />
   </div>
   
-  <span className="stage-note note-two" style={{ zIndex: 2 }}>
-    made in Kedah
-  </span>
+  
 </div>
         
-        <span className="stage-note note-two">made in Kedah</span>
+       
       </div>
       <button className="scroll-cue" onClick={() => scrollTo("categories")}>
         <span>Scroll to discover</span>
@@ -1451,7 +1449,7 @@ function StorefrontView() {
                       )}
                       <small>Piperine · Kuala Nerang, Kedah</small>
                       <label className="catalogue-video-upload">
-                        {productVideos[product.name] ? "Change video" : "Add product video"}
+                        
                         <input
                           type="file"
                           accept="video/mp4,video/quicktime,video/webm"
