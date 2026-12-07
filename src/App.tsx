@@ -797,10 +797,8 @@ function StorefrontView() {
     text: string;
   } | null>(null);
 
-  // New state for Info Pages Modal (About Us, FAQ, Returns, Shipping, Terms)
   const [activeInfoPage, setActiveInfoPage] = useState<InfoPageKey | null>(null);
 
-  // New state for Optional Customer Login & Register
   const [currentUser, setCurrentUser] = useState<{ name: string; email: string } | null>(() => {
     try {
       const saved = localStorage.getItem("piperine-current-customer");
@@ -1178,12 +1176,12 @@ function StorefrontView() {
               aria-label="Open product recommendations and search"
               title="Product recommendations"
             >
-              <button
+              <span
                 aria-label="Search products"
-                className="p-2 rounded-full border border-stone-300 hover:bg-stone-100 transition"
+                className="p-2 rounded-full border border-stone-300 hover:bg-stone-100 transition inline-flex"
               >
                 <Icon name="search" />
-              </button>
+              </span>
             </button>
             <button
               className="nav-icon-button wishlist-button"
@@ -1620,6 +1618,8 @@ function StorefrontView() {
               </div>
             </section>
 
+            <VideoGallery />
+
             <section id="reviews" className="reviews section-pad">
               <div className="reviews-heading">
                 <div>
@@ -1729,6 +1729,13 @@ function StorefrontView() {
                         <video
                           className="catalogue-product-video"
                           src={productVideos[product.name]}
+                          controls
+                          playsInline
+                        />
+                      ) : productVideoMap[product.name] ? (
+                        <video
+                          className="catalogue-product-video"
+                          src={productVideoMap[product.name]}
                           controls
                           playsInline
                         />
@@ -1937,7 +1944,6 @@ function StorefrontView() {
               </a>
               <p>Precision healing through piperine.</p>
 
-              {/* IKEA-inspired Footer Columns for Customer Service & Brand Information */}
               <div
                 style={{
                   width: "100%",
@@ -2178,7 +2184,6 @@ function StorefrontView() {
         onBrowseCatalogue={() => scrollTo("catalogue")}
       />
 
-      {/* Info Pages Modal (About Us, FAQ, Return Policies, International Shipping, Terms) */}
       {activeInfoPage && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -2259,7 +2264,6 @@ function StorefrontView() {
         </div>
       )}
 
-      {/* Optional Customer Login / Register Modal */}
       {authModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
