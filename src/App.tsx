@@ -37,15 +37,133 @@ type ChatMessage = {
   text: string;
 };
 
+type CustomerAccount = {
+  name: string;
+  email: string;
+  password: string;
+};
+
+type InfoPageKey = "about" | "faq" | "returns" | "shipping" | "terms";
+
+const infoPagesContent: Record<
+  InfoPageKey,
+  {
+    eyebrow: string;
+    title: string;
+    sections: { heading: string; body: string }[];
+  }
+> = {
+  about: {
+    eyebrow: "This is Piperine",
+    title: "About Us",
+    sections: [
+      {
+        heading: "Rooted in Kuala Nerang, Kedah",
+        body: "Piperine was founded with a simple mission: to unlock the everyday wellness potential of locally grown Malaysian black pepper. Working closely with harvests in Kuala Nerang, Kedah, we craft purposeful products that bring natural warmth into modern routines.",
+      },
+      {
+        heading: "Precision Healing Through Piperine",
+        body: "Black pepper is far more than a kitchen spice. Rich in natural piperine, our small-batch formulations span four thoughtful families—F&B, Personal Care, Healthcare, and Everyday Safety—designed to support comfort, nourishment, and confidence.",
+      },
+      {
+        heading: "Small-Batch Craftsmanship",
+        body: "Every jar, pouch, and bottle is produced in carefully monitored batches to preserve botanical potency, aroma, and quality from our local farms to homes around the world.",
+      },
+    ],
+  },
+  faq: {
+    eyebrow: "Customer Service",
+    title: "Frequently Asked Questions",
+    sections: [
+      {
+        heading: "Do I need an account to place an order?",
+        body: "No. Creating an account is completely optional. You can browse, add items to your bag, and complete your order as a guest, or register an account to save your details for faster future visits.",
+      },
+      {
+        heading: "Where are Piperine products made?",
+        body: "All Piperine products are formulated and crafted in small batches in Malaysia using locally sourced black pepper from Kuala Nerang, Kedah.",
+      },
+      {
+        heading: "Are your products safe for sensitive skin or daily consumption?",
+        body: "Our F&B items are crafted for everyday enjoyment, while our personal care and healthcare items are made with botanical blends. Please review the 'How to use' instructions on each product modal—for example, diluting Essential Oil with a carrier oil before topical application.",
+      },
+      {
+        heading: "How can I contact customer support?",
+        body: "You can reach us anytime via email at hellopiperine@gmail.com or message us directly on WhatsApp at +60 11-2742 6615.",
+      },
+    ],
+  },
+  returns: {
+    eyebrow: "Customer Service",
+    title: "Return & Exchange Policies",
+    sections: [
+      {
+        heading: "14 to 30-Day Return Window",
+        body: "You have 14 to 30 days from the date of delivery to request a return or exchange on eligible items.",
+      },
+      {
+        heading: "Eligibility Conditions",
+        body: "To qualify for a return or exchange, products must be unused, unopened, and in their original sealed packaging with proof of purchase. For hygiene and safety reasons, opened F&B consumables, personal care jars/oils, and safety sprays cannot be returned unless damaged or defective upon arrival.",
+      },
+      {
+        heading: "Damaged or Incorrect Items",
+        body: "If your order arrives damaged or incorrect, please contact hellopiperine@gmail.com or WhatsApp us within 7 days of receipt with photos of the item and packaging so we can arrange a replacement or refund promptly.",
+      },
+    ],
+  },
+  shipping: {
+    eyebrow: "Customer Service",
+    title: "International Shipping & Deliveries",
+    sections: [
+      {
+        heading: "Domestic Delivery (Malaysia)",
+        body: "Orders within Peninsular Malaysia typically arrive within 2–4 business days, while Sabah & Sarawak deliveries take 4–7 business days via tracked courier.",
+      },
+      {
+        heading: "Worldwide International Shipping",
+        body: "We ship Piperine products globally from Malaysia. International transit times generally range from 7–18 business days depending on destination country and local customs clearance.",
+      },
+      {
+        heading: "Customs, Duties & Restricted Items",
+        body: "International customers are responsible for any import duties, taxes, or customs fees levied by their destination country. Please note that Pocket Pepper Spray is subject to local import and aviation regulations and may not be eligible for air shipment to certain countries.",
+      },
+    ],
+  },
+  terms: {
+    eyebrow: "This is Piperine",
+    title: "Terms and Conditions",
+    sections: [
+      {
+        heading: "Acceptance of Terms",
+        body: "By browsing or buying from our website or store, you agree to follow these Terms and Conditions and any applicable local consumer laws.",
+      },
+      {
+        heading: "Product Information & Wellness Disclaimer",
+        body: "Product descriptions, highlights, and advisor recommendations on this website are provided for general wellness and informational purposes only and do not constitute medical advice. Always read product labels and consult a healthcare professional if you have specific medical conditions.",
+      },
+      {
+        heading: "Orders, Pricing & Availability",
+        body: "All prices are listed in Malaysian Ringgit (RM) unless stated otherwise. Because our products are made in small batches, availability is subject to stock levels, and we reserve the right to update product specifications or pricing without prior notice.",
+      },
+    ],
+  },
+};
+
 const videos = [
   { id: 1, title: "Body Scrub", src: "/videos/body_scrub-vid.mp4" },
-  { id: 2, title: "Massage Oil", src: "/videos/massage_oil-vid.mp4" },
+  { id: 2, title: "Masssage Oil", src: "/videos/massage_oil-vid.mp4" },
   { id: 3, title: "Herbal Tea", src: "/videos/herbal_tea-vid.mp4" },
 ];
 
+const productVideoMap: Record<string, string> = {
+  "Body Scrub": "/videos/body_scrub-vid.mp4",
+  "Herbal Tea": "/videos/herbal_tea-vid.mp4",
+  "Massage Oil": "/videos/massage_oil-vid.mp4",
+};
+
 export function VideoGallery() {
   return (
-    <section id="videos" className="max-w-6xl mx-auto px-4 py-12">
+    <section className="max-w-6xl mx-auto px-4 py-12">
       <h2 className="text-2xl font-bold text-center mb-8">Featured Videos</h2>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {videos.map((video) => (
@@ -302,7 +420,8 @@ const Icon = ({
     | "threads"
     | "leaf"
     | "heart"
-    | "search";
+    | "search"
+    | "user";
 }) => {
   const paths = {
     bag: (
@@ -364,6 +483,12 @@ const Icon = ({
       <>
         <circle cx="11" cy="11" r="7" />
         <path d="m20 20-4-4" />
+      </>
+    ),
+    user: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M5 20a7 7 0 0 1 14 0" />
       </>
     ),
   };
@@ -649,6 +774,7 @@ function StorefrontView() {
   } = useCart();
 
   const [menuOpen, setMenuOpen] = useState(false);
+  const [searchQuery, setSearchQueryState] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
@@ -658,6 +784,7 @@ function StorefrontView() {
     }
   });
   const [shoppingPanel, setShoppingPanel] = useState<"wishlist" | null>(null);
+  const [productVideos, setProductVideos] = useState<Record<string, string>>({});
   const [messageSent, setMessageSent] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [finderOpen, setFinderOpen] = useState(window.location.hash === "#product-finder");
@@ -669,6 +796,93 @@ function StorefrontView() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  // New state for Info Pages Modal (About Us, FAQ, Returns, Shipping, Terms)
+  const [activeInfoPage, setActiveInfoPage] = useState<InfoPageKey | null>(null);
+
+  // New state for Optional Customer Login & Register
+  const [currentUser, setCurrentUser] = useState<{ name: string; email: string } | null>(() => {
+    try {
+      const saved = localStorage.getItem("piperine-current-customer");
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
+  const [authName, setAuthName] = useState("");
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [authFeedback, setAuthFeedback] = useState<{
+    type: "success" | "error";
+    text: string;
+  } | null>(null);
+
+  const openAuthModal = (mode: "login" | "register" = "login") => {
+    setAuthMode(mode);
+    setAuthFeedback(null);
+    setAuthName("");
+    setAuthEmail("");
+    setAuthPassword("");
+    setAuthModalOpen(true);
+  };
+
+  const handleCustomerAuthSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const email = authEmail.trim().toLowerCase();
+    const password = authPassword.trim();
+    const name = authName.trim();
+
+    if (!email || !password || (authMode === "register" && !name)) {
+      setAuthFeedback({ type: "error", text: "Please fill in all required fields." });
+      return;
+    }
+
+    try {
+      const users = JSON.parse(
+        localStorage.getItem("piperine-customer-accounts") || "[]",
+      ) as CustomerAccount[];
+
+      if (authMode === "register") {
+        if (users.some((u) => u.email === email)) {
+          setAuthFeedback({
+            type: "error",
+            text: "An account with this email already exists. Please sign in.",
+          });
+          return;
+        }
+        const newAccount: CustomerAccount = { name, email, password };
+        localStorage.setItem("piperine-customer-accounts", JSON.stringify([...users, newAccount]));
+        const sessionUser = { name, email };
+        localStorage.setItem("piperine-current-customer", JSON.stringify(sessionUser));
+        setCurrentUser(sessionUser);
+        setAuthFeedback({ type: "success", text: `Welcome to Piperine, ${name}!` });
+        window.setTimeout(() => setAuthModalOpen(false), 700);
+      } else {
+        const matched = users.find((u) => u.email === email && u.password === password);
+        if (!matched) {
+          setAuthFeedback({
+            type: "error",
+            text: "Invalid email or password. You can also continue shopping without an account.",
+          });
+          return;
+        }
+        const sessionUser = { name: matched.name, email: matched.email };
+        localStorage.setItem("piperine-current-customer", JSON.stringify(sessionUser));
+        setCurrentUser(sessionUser);
+        setAuthFeedback({ type: "success", text: `Welcome back, ${matched.name}!` });
+        window.setTimeout(() => setAuthModalOpen(false), 700);
+      }
+    } catch {
+      setAuthFeedback({ type: "error", text: "Something went wrong. Please try again." });
+    }
+  };
+
+  const handleCustomerLogout = () => {
+    localStorage.removeItem("piperine-current-customer");
+    setCurrentUser(null);
+  };
 
   const handleOpenCircle = () => {
     setStatusMessage(null);
@@ -726,6 +940,16 @@ function StorefrontView() {
         : products.filter((product) => product.category === activeCategory),
     [activeCategory],
   );
+  const filteredProducts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    return query
+      ? products.filter(
+          (product) =>
+            product.name.toLowerCase().includes(query) ||
+            product.category.toLowerCase().includes(query),
+        )
+      : [];
+  }, [searchQuery]);
   const featured = products.filter((product) => product.featured);
   const wishlistItems = products.filter((product) => wishlist.includes(product.name));
 
@@ -768,6 +992,22 @@ function StorefrontView() {
   }, [shoppingPanel]);
 
   useEffect(() => {
+    if (!activeInfoPage && !authModalOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setActiveInfoPage(null);
+        setAuthModalOpen(false);
+      }
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [activeInfoPage, authModalOpen]);
+
+  useEffect(() => {
     const syncPage = () => setFinderOpen(window.location.hash === "#product-finder");
     window.addEventListener("hashchange", syncPage);
     return () => window.removeEventListener("hashchange", syncPage);
@@ -793,6 +1033,14 @@ function StorefrontView() {
     }
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
+  };
+
+  const addProductVideo = (slot: string, file?: File) => {
+    if (!file) return;
+    setProductVideos((current) => {
+      if (current[slot]) URL.revokeObjectURL(current[slot]);
+      return { ...current, [slot]: URL.createObjectURL(file) };
+    });
   };
 
   const handleAddToCart = (product: Product, shouldOpenDrawer = true) => {
@@ -832,6 +1080,10 @@ function StorefrontView() {
     );
   }
 
+  function setSearchQuery(query: string): void {
+    setSearchQueryState(query);
+  }
+
   return (
     <>
       <main>
@@ -863,13 +1115,75 @@ function StorefrontView() {
             ))}
           </nav>
           <div className="nav-actions">
+            {currentUser ? (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                <span
+                  style={{
+                    fontSize: "0.82rem",
+                    fontWeight: 600,
+                    color: "#123524",
+                    maxWidth: "110px",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
+                  title={`Signed in as ${currentUser.email}`}
+                >
+                  Hi, {currentUser.name.split(" ")[0]}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleCustomerLogout}
+                  style={{
+                    fontSize: "0.75rem",
+                    padding: "4px 10px",
+                    borderRadius: "999px",
+                    border: "1px solid rgba(18,53,36,0.25)",
+                    background: "transparent",
+                    cursor: "pointer",
+                  }}
+                >
+                  Sign out
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => openAuthModal("login")}
+                aria-label="Optional customer sign in or register"
+                title="Sign in or register (optional)"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  fontSize: "0.8rem",
+                  fontWeight: 600,
+                  padding: "6px 12px",
+                  borderRadius: "999px",
+                  border: "1px solid rgba(18,53,36,0.25)",
+                  background: "transparent",
+                  cursor: "pointer",
+                }}
+              >
+                <span style={{ width: "16px", height: "16px", display: "inline-flex" }}>
+                  <Icon name="user" />
+                </span>
+                <span>Sign in</span>
+              </button>
+            )}
+
             <button
               className="nav-icon-button finder-icon-button"
               onClick={openFinder}
               aria-label="Open product recommendations and search"
               title="Product recommendations"
             >
-              <Icon name="search" />
+              <button
+                aria-label="Search products"
+                className="p-2 rounded-full border border-stone-300 hover:bg-stone-100 transition"
+              >
+                <Icon name="search" />
+              </button>
             </button>
             <button
               className="nav-icon-button wishlist-button"
@@ -989,7 +1303,6 @@ function StorefrontView() {
                 productId={product.name.toLowerCase().replace(/\s+/g, "-")}
                 productName={product.name}
                 imageSrc={product.image || ""}
-                secondaryImageSrc={getProductValueAdded(product.name).valueAddedImage}
                 price={Number(product.price.replace(/[^\d.]/g, ""))}
                 onAddToCart={() => handleAddToCart(product, true)}
               />
@@ -1036,7 +1349,6 @@ function StorefrontView() {
                 productId={product.name.toLowerCase().replace(/\s+/g, "-")}
                 productName={product.name}
                 imageSrc={product.image || ""}
-                secondaryImageSrc={getProductValueAdded(product.name).valueAddedImage}
                 price={Number(product.price.replace(/[^\d.]/g, ""))}
                 onAddToCart={() => handleAddToCart(product, true)}
               />
@@ -1103,27 +1415,22 @@ function StorefrontView() {
                   position: "relative",
                   width: "100%",
                   height: "100%",
-                  minHeight: "520px",
-                  overflow: "hidden",
+                  minHeight: "460px",
                 }}
               >
                 <div
-                  className="hero-photo-collage"
+                  className="hero-stage"
+                  aria-label="Featured Piperine products"
                   style={{
-                    position: "absolute",
-                    inset: 0,
+                    position: "relative",
                     width: "100%",
                     height: "100%",
-                    maxWidth: "none",
-                    maxHeight: "none",
-                    margin: 0,
-                    padding: 0,
-                    borderRadius: 0,
+                    minHeight: "520px",
+                    overflow: "hidden",
                   }}
                 >
-                  <img
-                    src="/images/products/hero/product_image_homepage.jpg"
-                    alt="Piperine Blackpepper Candy"
+                  <div
+                    className="hero-photo-collage"
                     style={{
                       position: "absolute",
                       inset: 0,
@@ -1131,10 +1438,26 @@ function StorefrontView() {
                       height: "100%",
                       maxWidth: "none",
                       maxHeight: "none",
-                      objectFit: "cover",
-                      display: "block",
+                      margin: 0,
+                      padding: 0,
+                      borderRadius: 0,
                     }}
-                  />
+                  >
+                    <img
+                      src="/images/products/hero/product_image_homepage.jpg"
+                      alt="Piperine Blackpepper Candy"
+                      style={{
+                        position: "absolute",
+                        inset: 0,
+                        width: "100%",
+                        height: "100%",
+                        maxWidth: "none",
+                        maxHeight: "none",
+                        objectFit: "cover",
+                        display: "block",
+                      }}
+                    />
+                  </div>
                 </div>
               </div>
               <button className="scroll-cue" onClick={() => scrollTo("categories")}>
@@ -1153,7 +1476,12 @@ function StorefrontView() {
               >
                 <Icon name="instagram" />
               </a>
-              <a href="https://tiktok.com/@piperine.world" target="_blank" rel="noreferrer" aria-label="TikTok">
+              <a
+                href="https://tiktok.com/@piperine.world"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="TikTok"
+              >
                 <Icon name="tiktok" />
               </a>
               <a
@@ -1165,7 +1493,12 @@ function StorefrontView() {
               >
                 <Icon name="whatsapp" />
               </a>
-              <a href="https://www.threads.com/@piperine.world" target="_blank" rel="noreferrer" aria-label="Threads">
+              <a
+                href="https://www.threads.com/@piperine.world"
+                target="_blank"
+                rel="noreferrer"
+                aria-label="Threads"
+              >
                 <Icon name="threads" />
               </a>
             </aside>
@@ -1234,8 +1567,6 @@ function StorefrontView() {
                 ))}
               </div>
             </section>
-
-            <VideoGallery />
 
             <section id="featured" className="featured">
               <div className="featured-title">
@@ -1394,8 +1725,24 @@ function StorefrontView() {
                   <article className="catalogue-product" key={product.name}>
                     <div className="catalogue-product-media">
                       <strong>{product.price}</strong>
-                      <ProductMedia product={product} />
+                      {productVideos[product.name] ? (
+                        <video
+                          className="catalogue-product-video"
+                          src={productVideos[product.name]}
+                          controls
+                          playsInline
+                        />
+                      ) : (
+                        <ProductMedia product={product} />
+                      )}
                       <small>Piperine · Kuala Nerang, Kedah</small>
+                      <label className="catalogue-video-upload">
+                        <input
+                          type="file"
+                          accept="video/mp4,video/quicktime,video/webm"
+                          onChange={(event) => addProductVideo(product.name, event.target.files?.[0])}
+                        />
+                      </label>
                     </div>
                     <div className="catalogue-product-copy">
                       <span className="catalogue-product-number">
@@ -1589,6 +1936,215 @@ function StorefrontView() {
                 </span>
               </a>
               <p>Precision healing through piperine.</p>
+
+              {/* IKEA-inspired Footer Columns for Customer Service & Brand Information */}
+              <div
+                style={{
+                  width: "100%",
+                  maxWidth: "820px",
+                  margin: "24px auto",
+                  padding: "24px 0",
+                  borderTop: "1px solid rgba(255,255,255,0.14)",
+                  borderBottom: "1px solid rgba(255,255,255,0.14)",
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                  gap: "32px",
+                  textAlign: "left",
+                }}
+              >
+                <div>
+                  <h4
+                    style={{
+                      fontSize: "0.95rem",
+                      fontWeight: 700,
+                      marginBottom: "14px",
+                      letterSpacing: "0.02em",
+                    }}
+                  >
+                    Customer service
+                  </h4>
+                  <ul
+                    style={{
+                      listStyle: "none",
+                      padding: 0,
+                      margin: 0,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setActiveInfoPage("shipping")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        International shipping & deliveries
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setActiveInfoPage("returns")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        Return policies
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setActiveInfoPage("faq")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        FAQ
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => scrollTo("contact")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        Share your feedback
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+
+                <div>
+                  <h4
+                    style={{
+                      fontSize: "0.95rem",
+                      fontWeight: 700,
+                      marginBottom: "14px",
+                      letterSpacing: "0.02em",
+                    }}
+                  >
+                    This is Piperine
+                  </h4>
+                  <ul
+                    style={{
+                      listStyle: "none",
+                      padding: 0,
+                      margin: 0,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "10px",
+                    }}
+                  >
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setActiveInfoPage("about")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        About us
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => setActiveInfoPage("terms")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        Terms and conditions
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={handleOpenCircle}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        Piperine Circle
+                      </button>
+                    </li>
+                    <li>
+                      <button
+                        type="button"
+                        onClick={() => openAuthModal("login")}
+                        style={{
+                          background: "none",
+                          border: "none",
+                          padding: 0,
+                          color: "inherit",
+                          opacity: 0.85,
+                          cursor: "pointer",
+                          fontSize: "0.9rem",
+                          textAlign: "left",
+                        }}
+                      >
+                        {currentUser ? `Account (${currentUser.name})` : "Member sign in / register"}
+                      </button>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
               <div>
                 {["Instagram", "TikTok", "WhatsApp", "Threads"].map((social) => (
                   <a
@@ -1613,6 +2169,7 @@ function StorefrontView() {
           </>
         )}
       </main>
+
       <CartDrawer
         adminPath="/admin"
         onNavigate={(path) => {
@@ -1620,6 +2177,241 @@ function StorefrontView() {
         }}
         onBrowseCatalogue={() => scrollTo("catalogue")}
       />
+
+      {/* Info Pages Modal (About Us, FAQ, Return Policies, International Shipping, Terms) */}
+      {activeInfoPage && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setActiveInfoPage(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="info-page-modal-title"
+            className="relative max-h-[85vh] w-full max-w-2xl overflow-y-auto border border-[#d49b35]/40 bg-[#123524] p-6 md:p-8 text-[#f7f3e8] shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setActiveInfoPage(null)}
+              aria-label="Close information modal"
+              className="absolute right-4 top-4 text-2xl leading-none text-[#f7f3e8]/80 hover:text-[#d49b35]"
+            >
+              ×
+            </button>
+            <p className="mb-2 text-xs uppercase tracking-[0.2em] text-[#d49b35]">
+              {infoPagesContent[activeInfoPage].eyebrow}
+            </p>
+            <h2 id="info-page-modal-title" className="mb-6 font-serif text-3xl font-semibold">
+              {infoPagesContent[activeInfoPage].title}
+            </h2>
+
+            <div className="space-y-5">
+              {infoPagesContent[activeInfoPage].sections.map((section) => (
+                <div
+                  key={section.heading}
+                  className="border-b border-[#f7f3e8]/15 pb-4 last:border-none last:pb-0"
+                >
+                  <h3 className="mb-1.5 text-base font-semibold text-[#d49b35]">
+                    {section.heading}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-[#f7f3e8]/90">{section.body}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#f7f3e8]/15 pt-4">
+              <div className="flex flex-wrap gap-3 text-xs">
+                {(
+                  [
+                    { key: "about", label: "About Us" },
+                    { key: "faq", label: "FAQ" },
+                    { key: "returns", label: "Return Policies" },
+                    { key: "shipping", label: "International Shipping" },
+                    { key: "terms", label: "Terms & Conditions" },
+                  ] as { key: InfoPageKey; label: string }[]
+                ).map((tab) => (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setActiveInfoPage(tab.key)}
+                    className={`underline-offset-4 hover:underline ${
+                      activeInfoPage === tab.key
+                        ? "font-semibold text-[#d49b35]"
+                        : "text-[#f7f3e8]/75"
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveInfoPage(null)}
+                className="bg-[#d49b35] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#123524] hover:bg-[#c28b2b]"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Optional Customer Login / Register Modal */}
+      {authModalOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setAuthModalOpen(false);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="customer-auth-title"
+            className="relative w-full max-w-md border border-[#d49b35]/40 bg-[#123524] p-6 text-[#f7f3e8] shadow-xl"
+          >
+            <button
+              type="button"
+              onClick={() => setAuthModalOpen(false)}
+              aria-label="Close account modal"
+              className="absolute right-4 top-4 text-xl leading-none text-[#f7f3e8]/80 hover:text-[#d49b35]"
+            >
+              ×
+            </button>
+            <p className="mb-2 text-xs uppercase tracking-[0.2em] text-[#d49b35]">
+              Optional Customer Account
+            </p>
+            <h2 id="customer-auth-title" className="mb-2 font-serif text-2xl font-semibold">
+              {authMode === "login" ? "Welcome Back" : "Create an Account"}
+            </h2>
+            <p className="mb-5 text-sm text-[#f7f3e8]/80">
+              {authMode === "login"
+                ? "Sign in to access your customer profile, or continue browsing as a guest anytime."
+                : "Register an optional account for faster checkout and member updates."}
+            </p>
+
+            <form onSubmit={handleCustomerAuthSubmit} className="space-y-4">
+              {authMode === "register" && (
+                <div>
+                  <label
+                    htmlFor="customer-auth-name"
+                    className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90"
+                  >
+                    Full Name
+                  </label>
+                  <input
+                    id="customer-auth-name"
+                    type="text"
+                    required
+                    value={authName}
+                    onChange={(event) => setAuthName(event.target.value)}
+                    placeholder="Your full name"
+                    className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="customer-auth-email"
+                  className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90"
+                >
+                  Email Address
+                </label>
+                <input
+                  id="customer-auth-email"
+                  type="email"
+                  required
+                  value={authEmail}
+                  onChange={(event) => setAuthEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="customer-auth-password"
+                  className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90"
+                >
+                  Password
+                </label>
+                <input
+                  id="customer-auth-password"
+                  type="password"
+                  required
+                  value={authPassword}
+                  onChange={(event) => setAuthPassword(event.target.value)}
+                  placeholder="Enter password"
+                  className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                />
+              </div>
+
+              {authFeedback && (
+                <p
+                  role="status"
+                  className={`text-sm ${
+                    authFeedback.type === "success" ? "text-emerald-300" : "text-amber-300"
+                  }`}
+                >
+                  {authFeedback.text}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full bg-[#d49b35] py-3 text-sm font-semibold uppercase tracking-wider text-[#123524] transition hover:bg-[#c28b2b]"
+              >
+                {authMode === "login" ? "Sign In" : "Register Account"}
+              </button>
+            </form>
+
+            <div className="mt-4 flex flex-col gap-2 text-center text-xs text-[#f7f3e8]/80">
+              {authMode === "login" ? (
+                <p>
+                  Don’t have an account?{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("register");
+                      setAuthFeedback(null);
+                    }}
+                    className="font-semibold text-[#d49b35] underline"
+                  >
+                    Register here
+                  </button>
+                </p>
+              ) : (
+                <p>
+                  Already registered?{" "}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAuthMode("login");
+                      setAuthFeedback(null);
+                    }}
+                    className="font-semibold text-[#d49b35] underline"
+                  >
+                    Sign in
+                  </button>
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setAuthModalOpen(false)}
+                className="text-[#f7f3e8]/60 hover:text-[#f7f3e8]"
+              >
+                Continue as guest
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isCircleOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="relative w-full max-w-md border border-[#d49b35]/40 bg-[#123524] p-6 text-[#f7f3e8] shadow-xl">
@@ -1634,8 +2426,7 @@ function StorefrontView() {
             <p className="mb-2 text-xs uppercase tracking-[0.2em] text-[#d49b35]">Piperine Circle</p>
             <h2 className="mb-2 font-serif text-2xl font-semibold">Join as a Loyal Customer</h2>
             <p className="mb-6 text-sm text-[#f7f3e8]/80">
-              Register with your name and email for early access, members-only bundles, and birthday
-              rewards.
+              Register with your name and email for early access, members-only bundles, and birthday rewards.
             </p>
             <form onSubmit={handleJoinCircleSubmit} className="space-y-4">
               <div>
