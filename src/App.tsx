@@ -46,6 +46,12 @@ const videos = [
   { id: 3, title: "Herbal Tea", src: "/videos/herbal_tea-vid.mp4" },
 ];
 
+const productVideoMap: Record<string, string> = {
+  "Body Scrub": "/videos/body_scrub-vid.mp4",
+  "Herbal Tea": "/videos/herbal_tea-vid.mp4",
+  "Massage Oil": "/videos/massage_oil-vid.mp4",
+};
+
 export function VideoGallery() {
   return (
     <section className="max-w-6xl mx-auto px-4 py-12">
