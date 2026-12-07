@@ -47,7 +47,7 @@ export default function ProductHoverCard({
     if (showVideo) {
       videoEl.currentTime = 0;
       videoEl.play().catch(() => {
-        // Ignore if browser blocks autoplay
+        // Abaikan jika pelayar menyekat mainan automatik
       });
     } else {
       videoEl.pause();
