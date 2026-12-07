@@ -1732,13 +1732,6 @@ function StorefrontView() {
                           controls
                           playsInline
                         />
-                      ) : productVideoMap[product.name] ? (
-                        <video
-                          className="catalogue-product-video"
-                          src={productVideoMap[product.name]}
-                          controls
-                          playsInline
-                        />
                       ) : (
                         <ProductMedia product={product} />
                       )}
@@ -1944,6 +1937,7 @@ function StorefrontView() {
               </a>
               <p>Precision healing through piperine.</p>
 
+              {/* IKEA-inspired Footer Columns for Customer Service & Brand Information */}
               <div
                 style={{
                   width: "100%",
@@ -2184,6 +2178,7 @@ function StorefrontView() {
         onBrowseCatalogue={() => scrollTo("catalogue")}
       />
 
+      {/* Info Pages Modal (About Us, FAQ, Return Policies, International Shipping, Terms) */}
       {activeInfoPage && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -2264,6 +2259,7 @@ function StorefrontView() {
         </div>
       )}
 
+      {/* Optional Customer Login / Register Modal */}
       {authModalOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
