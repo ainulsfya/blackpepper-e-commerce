@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import {
   getProductValueAdded,
   getProductBadge,
@@ -10,7 +10,6 @@ type ProductHoverCardProps = {
   productName: string;
   imageSrc: string;
   secondaryImageSrc?: string;
-  videoSrc?: string;
   price: number;
   category?: string;
   size?: string;
@@ -24,7 +23,6 @@ export default function ProductHoverCard({
   productName,
   imageSrc,
   secondaryImageSrc,
-  videoSrc,
   price,
   category,
   size,
@@ -34,25 +32,10 @@ export default function ProductHoverCard({
 }: ProductHoverCardProps) {
   const [hovered, setHovered] = useState(false);
   const [addedFeedback, setAddedFeedback] = useState(false);
-  const videoRef = useRef<HTMLVideoElement | null>(null);
 
-  const activeImage =
-    hovered && secondaryImageSrc ? secondaryImageSrc : imageSrc;
-  const showVideo = Boolean(hovered && videoSrc);
-
-  useEffect(() => {
-    const videoEl = videoRef.current;
-    if (!videoEl) return;
-
-    if (showVideo) {
-      videoEl.currentTime = 0;
-      videoEl.play().catch(() => {
-        // Abaikan jika pelayar menyekat mainan automatik
-      });
-    } else {
-      videoEl.pause();
-    }
-  }, [showVideo]);
+  const fallbackSecondary = getProductValueAdded(productName).valueAddedImage;
+  const hoverImage = secondaryImageSrc || fallbackSecondary;
+  const activeImage = hovered && hoverImage ? hoverImage : imageSrc;
 
   const displayDescription =
     description || getProductValueAdded(productName).highlights[0];
@@ -116,26 +99,6 @@ export default function ProductHoverCard({
           </span>
         )}
 
-        {videoSrc && (
-          <video
-            ref={videoRef}
-            src={videoSrc}
-            muted
-            loop
-            playsInline
-            preload="metadata"
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              display: showVideo ? "block" : "none",
-              zIndex: 1,
-            }}
-          />
-        )}
-
         <img
           src={activeImage || "/images/piperine-logo.png"}
           alt={productName}
@@ -143,7 +106,7 @@ export default function ProductHoverCard({
             width: "100%",
             height: "100%",
             objectFit: "cover",
-            display: showVideo ? "none" : "block",
+            display: "block",
           }}
         />
       </div>

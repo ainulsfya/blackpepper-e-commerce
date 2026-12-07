@@ -43,12 +43,6 @@ const videos = [
   { id: 3, title: "Herbal Tea", src: "/videos/herbal_tea-vid.mp4" },
 ];
 
-const productVideoMap: Record<string, string> = {
-  "Body Scrub": "/videos/body_scrub-vid.mp4",
-  "Herbal Tea": "/videos/herbal_tea-vid.mp4",
-  "Massage Oil": "/videos/massage_oil-vid.mp4",
-};
-
 export function VideoGallery() {
   return (
     <section id="videos" className="max-w-6xl mx-auto px-4 py-12">
@@ -655,7 +649,6 @@ function StorefrontView() {
   } = useCart();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchQuery, setSearchQueryState] = useState("");
   const [activeCategory, setActiveCategory] = useState("All");
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
@@ -665,7 +658,6 @@ function StorefrontView() {
     }
   });
   const [shoppingPanel, setShoppingPanel] = useState<"wishlist" | null>(null);
-  const [productVideos, setProductVideos] = useState<Record<string, string>>({});
   const [messageSent, setMessageSent] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [finderOpen, setFinderOpen] = useState(window.location.hash === "#product-finder");
@@ -734,16 +726,6 @@ function StorefrontView() {
         : products.filter((product) => product.category === activeCategory),
     [activeCategory],
   );
-  const filteredProducts = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return query
-      ? products.filter(
-          (product) =>
-            product.name.toLowerCase().includes(query) ||
-            product.category.toLowerCase().includes(query),
-        )
-      : [];
-  }, [searchQuery]);
   const featured = products.filter((product) => product.featured);
   const wishlistItems = products.filter((product) => wishlist.includes(product.name));
 
@@ -813,14 +795,6 @@ function StorefrontView() {
     setMenuOpen(false);
   };
 
-  const addProductVideo = (slot: string, file?: File) => {
-    if (!file) return;
-    setProductVideos((current) => {
-      if (current[slot]) URL.revokeObjectURL(current[slot]);
-      return { ...current, [slot]: URL.createObjectURL(file) };
-    });
-  };
-
   const handleAddToCart = (product: Product, shouldOpenDrawer = true) => {
     const numericPrice = Number(product.price.replace(/[^\d.]/g, "")) || 0;
     addItemToContextCart({
@@ -856,10 +830,6 @@ function StorefrontView() {
         />
       </>
     );
-  }
-
-  function setSearchQuery(query: string): void {
-    setSearchQueryState(query);
   }
 
   return (
@@ -1019,7 +989,7 @@ function StorefrontView() {
                 productId={product.name.toLowerCase().replace(/\s+/g, "-")}
                 productName={product.name}
                 imageSrc={product.image || ""}
-                videoSrc={productVideoMap[product.name]}
+                secondaryImageSrc={getProductValueAdded(product.name).valueAddedImage}
                 price={Number(product.price.replace(/[^\d.]/g, ""))}
                 onAddToCart={() => handleAddToCart(product, true)}
               />
@@ -1066,7 +1036,7 @@ function StorefrontView() {
                 productId={product.name.toLowerCase().replace(/\s+/g, "-")}
                 productName={product.name}
                 imageSrc={product.image || ""}
-                videoSrc={productVideoMap[product.name]}
+                secondaryImageSrc={getProductValueAdded(product.name).valueAddedImage}
                 price={Number(product.price.replace(/[^\d.]/g, ""))}
                 onAddToCart={() => handleAddToCart(product, true)}
               />
@@ -1424,24 +1394,8 @@ function StorefrontView() {
                   <article className="catalogue-product" key={product.name}>
                     <div className="catalogue-product-media">
                       <strong>{product.price}</strong>
-                      {productVideos[product.name] || productVideoMap[product.name] ? (
-                        <video
-                          className="catalogue-product-video"
-                          src={productVideos[product.name] || productVideoMap[product.name]}
-                          controls
-                          playsInline
-                        />
-                      ) : (
-                        <ProductMedia product={product} />
-                      )}
+                      <ProductMedia product={product} />
                       <small>Piperine · Kuala Nerang, Kedah</small>
-                      <label className="catalogue-video-upload">
-                        <input
-                          type="file"
-                          accept="video/mp4,video/quicktime,video/webm"
-                          onChange={(event) => addProductVideo(product.name, event.target.files?.[0])}
-                        />
-                      </label>
                     </div>
                     <div className="catalogue-product-copy">
                       <span className="catalogue-product-number">
