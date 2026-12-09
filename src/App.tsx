@@ -150,15 +150,15 @@ const infoPagesContent: Record<
 };
 
 const videos = [
-  { id: 1, title: "Body Scrub", src: "/videos/body_scrub-vid.mp4" },
-  { id: 2, title: "Masssage Oil", src: "/videos/massage_oil-vid.mp4" },
+  { id: 1, title: "Body Scrub", src: "/videos/piperine-body-scrub-new.mp4" },
+  { id: 2, title: "Masssage Oil", src: "/videos/piperine-massage-oil-new.mp4" },
   { id: 3, title: "Herbal Tea", src: "/videos/herbal_tea-vid.mp4" },
 ];
 
 const productVideoMap: Record<string, string> = {
-  "Body Scrub": "/videos/body_scrub-vid.mp4",
+  "Body Scrub": "/videos/piperine-body-scrub-new.mp4",
   "Herbal Tea": "/videos/herbal_tea-vid.mp4",
-  "Massage Oil": "/videos/massage_oil-vid.mp4",
+  "Massage Oil": "/videos/piperine-massage-oil-new.mp4",
 };
 
 export function VideoGallery() {
