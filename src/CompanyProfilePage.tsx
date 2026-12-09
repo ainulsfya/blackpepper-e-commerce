@@ -12,10 +12,10 @@ type TeamMemberSlot = {
 
 // Add your team member names, roles, and image paths here
 const teamMembers: TeamMemberSlot[] = [
-  { name: "Team Member 1", role: "Founder / Lead", photo: "" },
-  { name: "Team Member 2", role: "Product & Formulation", photo: "" },
-  { name: "Team Member 3", role: "Operations & Sourcing", photo: "" },
-  { name: "Team Member 4", role: "Marketing & Creative", photo: "" },
+  { name: "Ainul Sofiya", role: "=Project Manager", photo: "images/ainul-formal.jpeg" },
+  { name: "Alya Yasmien", role: "Marketing Manager", photo: "images/alya-formal.jpeg" },
+  { name: "Fatin Sahira", role: "HR Manager", photo: "images/formal-fatin.jpeg" },
+  { name: "Nor Hidayah", role: "IT Manager", photo: "images/formal-dayah.jpg" },
 ];
 
 export default function CompanyProfilePage({

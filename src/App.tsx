@@ -943,6 +943,15 @@ function StorefrontView() {
       return;
     }
 
+    const birthYear = Number(birthday.split("-")[0]);
+    if (Number.isNaN(birthYear) || birthYear < 1995 || birthYear > 2026) {
+      setStatusMessage({
+        type: "error",
+        text: "Please select a birthday year between 1995 and 2026.",
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const { error } = await supabase
@@ -2573,6 +2582,8 @@ function StorefrontView() {
                   id="circle-birthday"
                   type="date"
                   required
+                  min="1995-01-01"
+                  max="2026-12-31"
                   value={customerBirthday}
                   onChange={(event) => setCustomerBirthday(event.target.value)}
                   className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] focus:border-[#d49b35] focus:outline-none"

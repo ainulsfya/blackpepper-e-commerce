@@ -5,9 +5,18 @@ type EducationPageProps = {
 
 const FALLBACK_IMAGE = "/images/black-pepper-spice-transparent.png";
 
-// Put your image file in public/images/education/ and set the path below,
-// e.g. "/images/education/raw-material-sourcing.jpg"
-const RAW_MATERIAL_IMAGE = "/images/education/raw-material-sourcing.jpg";
+// Put your own image files inside public/images/education/
+// and update each path below to match your filenames.
+const EDUCATION_IMAGES = {
+  cultivarKuching: "/images/tropical-pepper.jpg",
+  cultivarSemonggokAman: "/images/essential oil.jpg",
+  cultivarSemonggokEmas: "/images/consistent-berry.jpg",
+  leafMatureLateral: "/images/leaf-pepper.jpg",
+  leafYoungShoots: "/images/education/leaf-young-shoots.jpg",
+  berryBeforeDrying: "/images/pepper-before.jpg",
+  berryAfterDrying: "/images/pepper-after.jpg",
+  rawMaterialSourcing: "/images/material-source.jpg",
+};
 
 export default function EducationPage({
   onBack,
@@ -102,25 +111,22 @@ export default function EducationPage({
               {
                 title: "Kuching Cultivar (Piper nigrum var. Kuching)",
                 tag: "Primary Commercial Vine",
-                image:
-                  "https://images.unsplash.com/photo-1596040033229-a9821ebd058d?auto=format&fit=crop&w=900&q=80",
-                alt: "Aromatic pepper berries and spice harvest",
+                image: EDUCATION_IMAGES.cultivarKuching,
+                alt: "Kuching pepper vine cultivar",
                 desc: "A perennial climbing vine well-suited to tropical conditions in Kedah. Produces dense spikes rich in natural piperine alkaloid and warm aromatic oils.",
               },
               {
                 title: "Semonggok Aman Cultivar",
                 tag: "High Yield & Vigorous",
-                image:
-                  "https://images.unsplash.com/photo-1509358271058-acd22cc93898?auto=format&fit=crop&w=900&q=80",
-                alt: "Fresh green botanical leaves and spice berries",
+                image: EDUCATION_IMAGES.cultivarSemonggokAman,
+                alt: "Semonggok Aman pepper cultivar",
                 desc: "Known for uniform, fuller berries with strong volatile oil content, making it well-suited for essential oil extraction and body scrub formulations.",
               },
               {
                 title: "Semonggok Emas Cultivar",
                 tag: "Uniform Ripening",
-                image:
-                  "https://images.unsplash.com/photo-1532336414038-cf19250c5757?auto=format&fit=crop&w=900&q=80",
-                alt: "Whole dried black peppercorns close-up",
+                image: EDUCATION_IMAGES.cultivarSemonggokEmas,
+                alt: "Semonggok Emas pepper cultivar",
                 desc: "Features abundant lateral fruiting branches (plagiotropic shoots) with consistent berry maturity across spikes for dependable small-batch processing.",
               },
             ].map((tree) => (
@@ -136,7 +142,7 @@ export default function EducationPage({
                 }}
               >
                 <img
-                  src={tree.image}
+                  src={tree.image || FALLBACK_IMAGE}
                   alt={tree.alt}
                   onError={(e) => {
                     e.currentTarget.src = FALLBACK_IMAGE;
@@ -215,8 +221,8 @@ export default function EducationPage({
               }}
             >
               <img
-                src="https://images.unsplash.com/photo-1518531933037-91b2f5f229cc?auto=format&fit=crop&w=900&q=80"
-                alt="Lush green tropical leaves"
+                src={EDUCATION_IMAGES.leafMatureLateral || FALLBACK_IMAGE}
+                alt="Mature lateral pepper leaves"
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_IMAGE;
                 }}
@@ -264,8 +270,8 @@ export default function EducationPage({
               }}
             >
               <img
-                src="https://images.unsplash.com/photo-1466692476868-aef1dfb1e735?auto=format&fit=crop&w=900&q=80"
-                alt="Fresh young green plant shoots"
+                src={EDUCATION_IMAGES.leafYoungShoots || FALLBACK_IMAGE}
+                alt="Young pepper shoots and main stem leaves"
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_IMAGE;
                 }}
@@ -348,7 +354,7 @@ export default function EducationPage({
               }}
             >
               <img
-                src="https://images.unsplash.com/photo-1587049352851-8d4e89133924?auto=format&fit=crop&w=900&q=80"
+                src={EDUCATION_IMAGES.berryBeforeDrying || FALLBACK_IMAGE}
                 alt="Fresh green peppercorns before drying"
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_IMAGE;
@@ -425,7 +431,7 @@ export default function EducationPage({
               }}
             >
               <img
-                src="https://images.unsplash.com/photo-1532336414038-cf19250c5757?auto=format&fit=crop&w=900&q=80"
+                src={EDUCATION_IMAGES.berryAfterDrying || FALLBACK_IMAGE}
                 alt="Dried black peppercorns after drying"
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_IMAGE;
@@ -543,7 +549,7 @@ export default function EducationPage({
               }}
             >
               <img
-                src={RAW_MATERIAL_IMAGE || FALLBACK_IMAGE}
+                src={EDUCATION_IMAGES.rawMaterialSourcing || FALLBACK_IMAGE}
                 alt="Raw black pepper materials sourced in Kuala Nerang, Kedah"
                 onError={(e) => {
                   e.currentTarget.src = FALLBACK_IMAGE;
