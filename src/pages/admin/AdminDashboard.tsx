@@ -27,6 +27,7 @@ type OrderItem = {
 type Order = {
   id: string;
   customer_name: string;
+  customer_phone?: string;
   customer_email: string;
   delivery_address?: string;
   payment_method?: string;
@@ -47,7 +48,10 @@ type LoyalCustomer = {
   id: string;
   name: string;
   email: string;
-  joined_at: string;
+  phone?: string | null;
+  birthday?: string | null;
+  joined_at?: string | null;
+  created_at?: string | null;
 };
 
 type Tab = "overview" | "products" | "orders" | "customers" | "analytics";
@@ -72,6 +76,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     stock: 0,
     description: "",
   });
+
   useEffect(() => {
     fetchDashboardData();
   }, []);
@@ -93,7 +98,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
     const { data: loyalData } = await supabase
       .from("loyal_customers")
-      .select("id, name, email, joined_at")
+      .select("*")
       .order("joined_at", { ascending: false });
     if (loyalData) setLoyalCustomers(loyalData);
 
@@ -146,6 +151,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       setOrders((prev) =>
         prev.map((o) => (o.id === id ? { ...o, status } : o))
       );
+    } else {
+      alert("Error updating order status: " + error.message);
     }
   }
 
@@ -158,6 +165,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
       setLoyalCustomers((prev) => prev.filter((item) => item.id !== id));
     }
   }
+
   const totalRevenue = orders
     .filter((o) => o.status !== "Cancelled")
     .reduce((sum, order) => sum + Number(order.total ?? order.total_amount ?? 0), 0);
@@ -169,7 +177,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const filteredLoyalCustomers = loyalCustomers.filter(
     (c) =>
       c.name.toLowerCase().includes(loyalSearch.toLowerCase()) ||
-      c.email.toLowerCase().includes(loyalSearch.toLowerCase())
+      c.email.toLowerCase().includes(loyalSearch.toLowerCase()) ||
+      (c.phone || "").toLowerCase().includes(loyalSearch.toLowerCase()) ||
+      (c.birthday || "").toLowerCase().includes(loyalSearch.toLowerCase())
   );
 
   return (
@@ -217,8 +227,8 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     <p style={styles.kpiValue}>{orders.length}</p>
                   </div>
                   <div style={styles.card}>
-                    <h3>Total Products</h3>
-                    <p style={styles.kpiValue}>{products.length}</p>
+                    <h3>Loyal Members</h3>
+                    <p style={styles.kpiValue}>{loyalCustomers.length}</p>
                   </div>
                   <div style={styles.card}>
                     <h3>Low Stock Alerts (&lt;10)</h3>
@@ -234,7 +244,9 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     {orders.slice(0, 5).map((order) => (
                       <li key={order.id} style={styles.activityItem}>
                         <span>
-                          <strong>{order.customer_name}</strong> placed an order worth{" "}
+                          <strong>{order.customer_name}</strong>{" "}
+                          {order.customer_phone ? `(${order.customer_phone})` : ""} placed an order
+                          worth{" "}
                           <strong>
                             RM {Number(order.total ?? order.total_amount ?? 0).toFixed(2)}
                           </strong>
@@ -247,9 +259,10 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </div>
               </div>
             )}
+
             {activeTab === "products" && (
               <div>
-                <h1>Product & Stock Management</h1>
+                <h1>Product &amp; Stock Management</h1>
 
                 <form onSubmit={handleAddProduct} style={styles.formCard}>
                   <h3>Add New Product</h3>
@@ -369,6 +382,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </table>
               </div>
             )}
+
             {activeTab === "orders" && (
               <div>
                 <h1>Order Management</h1>
@@ -376,7 +390,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <thead>
                     <tr>
                       <th style={styles.th}>Order ID</th>
-                      <th style={styles.th}>Customer & Delivery</th>
+                      <th style={styles.th}>Customer, Phone &amp; Delivery</th>
                       <th style={styles.th}>Items</th>
                       <th style={styles.th}>Payment</th>
                       <th style={styles.th}>Total</th>
@@ -403,6 +417,14 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                           <td style={styles.td}>{order.id.slice(0, 8)}...</td>
                           <td style={styles.td}>
                             <strong>{order.customer_name}</strong>
+                            {order.customer_phone && (
+                              <>
+                                <br />
+                                <small style={{ color: "#2e7d32", fontWeight: 600 }}>
+                                  📞 {order.customer_phone}
+                                </small>
+                              </>
+                            )}
                             <br />
                             <small>{order.customer_email}</small>
                             {order.delivery_address && (
@@ -476,6 +498,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </table>
               </div>
             )}
+
             {activeTab === "customers" && (
               <div>
                 <h1>Customers ({uniqueCustomers.length})</h1>
@@ -483,6 +506,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   <thead>
                     <tr>
                       <th style={styles.th}>Name</th>
+                      <th style={styles.th}>Phone</th>
                       <th style={styles.th}>Email</th>
                       <th style={styles.th}>Orders Placed</th>
                       <th style={styles.th}>Total Spent</th>
@@ -500,6 +524,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                       return (
                         <tr key={cust.customer_email}>
                           <td style={styles.td}>{cust.customer_name}</td>
+                          <td style={styles.td}>{cust.customer_phone || "—"}</td>
                           <td style={styles.td}>{cust.customer_email}</td>
                           <td style={styles.td}>{custOrders.length}</td>
                           <td style={styles.td}>RM {spent.toFixed(2)}</td>
@@ -526,7 +551,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     <div style={{ display: "flex", gap: "8px" }}>
                       <input
                         type="text"
-                        placeholder="Search loyal customer..."
+                        placeholder="Search name, email, phone or birthday..."
                         value={loyalSearch}
                         onChange={(e) => setLoyalSearch(e.target.value)}
                         style={styles.input}
@@ -545,33 +570,40 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
                     <thead>
                       <tr>
                         <th style={styles.th}>Name</th>
+                        <th style={styles.th}>Phone</th>
+                        <th style={styles.th}>Birthday</th>
                         <th style={styles.th}>Email</th>
                         <th style={styles.th}>Joined Date</th>
                         <th style={styles.th}>Action</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {filteredLoyalCustomers.map((member) => (
-                        <tr key={member.id}>
-                          <td style={styles.td}>{member.name}</td>
-                          <td style={styles.td}>{member.email}</td>
-                          <td style={styles.td}>
-                            {new Date(member.joined_at).toLocaleDateString()}
-                          </td>
-                          <td style={styles.td}>
-                            <button
-                              type="button"
-                              onClick={() => handleDeleteLoyalCustomer(member.id)}
-                              style={styles.stockBtn}
-                            >
-                              Remove
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
+                      {filteredLoyalCustomers.map((member) => {
+                        const dateValue = member.joined_at || member.created_at;
+                        return (
+                          <tr key={member.id}>
+                            <td style={styles.td}>{member.name}</td>
+                            <td style={styles.td}>{member.phone || "—"}</td>
+                            <td style={styles.td}>{member.birthday || "—"}</td>
+                            <td style={styles.td}>{member.email}</td>
+                            <td style={styles.td}>
+                              {dateValue ? new Date(dateValue).toLocaleDateString() : "—"}
+                            </td>
+                            <td style={styles.td}>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteLoyalCustomer(member.id)}
+                                style={styles.stockBtn}
+                              >
+                                Remove
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
                       {filteredLoyalCustomers.length === 0 && (
                         <tr>
-                          <td style={styles.td} colSpan={4}>
+                          <td style={styles.td} colSpan={6}>
                             No loyal customers registered yet.
                           </td>
                         </tr>
@@ -584,7 +616,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
 
             {activeTab === "analytics" && (
               <div>
-                <h1>Sales & Inventory Analytics</h1>
+                <h1>Sales &amp; Inventory Analytics</h1>
                 <div style={styles.kpiGrid}>
                   <div style={styles.card}>
                     <h3>Average Order Value</h3>
@@ -643,6 +675,7 @@ export default function AdminDashboard({ onLogout }: AdminDashboardProps) {
     </div>
   );
 }
+
 const styles: Record<string, React.CSSProperties> = {
   container: {
     display: "flex",

@@ -50,7 +50,7 @@ export const VALUE_ADDED_BY_KEY: Record<string, ProductValueAdded> = {
   spray: {
     aspects: "Therapeutic Function • Bottle Design",
     highlights: [
-      "Blended with menthol, camphor, or magnesium for hot/cold relief",
+      "Personal-safety spray made to travel discreetly wherever you go",
       "360-degree continuous mist nozzle + 100ml home & 30ml mini combo",
     ],
     valueAddedImage: "/images/value added_Spray Blackpepper_029.jpg.jpeg",

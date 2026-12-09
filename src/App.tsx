@@ -3,9 +3,12 @@ import ProductHoverCard from "./ProductHoverCard";
 import AdminLogin from "./pages/admin/AdminLogin";
 import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminRoute from "./pages/admin/AdminRoute";
+import EducationPage from "./EducationPage";
+import CompanyProfilePage from "./CompanyProfilePage";
 import { getProductValueAdded } from "./productValueAdded";
 import { CartProvider, useCart } from "./CartContext";
 import CartDrawer from "./CartDrawer";
+import { supabase } from "./lib/supabase";
 
 function App() {
   return (
@@ -35,6 +38,7 @@ type Product = {
 type ChatMessage = {
   from: "bot" | "customer";
   text: string;
+  suggestions?: Product[];
 };
 
 type CustomerAccount = {
@@ -44,6 +48,9 @@ type CustomerAccount = {
 };
 
 type InfoPageKey = "about" | "faq" | "returns" | "shipping" | "terms";
+type ActivePageView = "store" | "education" | "company-profile";
+
+const toProductSlug = (name: string) => name.toLowerCase().trim().replace(/\s+/g, "-");
 
 const infoPagesContent: Record<
   InfoPageKey,
@@ -154,12 +161,6 @@ const videos = [
   { id: 2, title: "Masssage Oil", src: "/videos/piperine-massage-oil-new.mp4" },
   { id: 3, title: "Herbal Tea", src: "/videos/herbal_tea-vid.mp4" },
 ];
-
-const productVideoMap: Record<string, string> = {
-  "Body Scrub": "/videos/piperine-body-scrub-new.mp4",
-  "Herbal Tea": "/videos/herbal_tea-vid.mp4",
-  "Massage Oil": "/videos/piperine-massage-oil-new.mp4",
-};
 
 export function VideoGallery() {
   return (
@@ -561,16 +562,16 @@ function ProductMedia({ product }: { product: Product }) {
 }
 
 const productKeywords: Record<string, string[]> = {
-  "Pepper Candy": ["candy", "sweet", "snack", "travel", "warming", "gift"],
-  "Black Pepper Honey": ["honey", "breakfast", "drink", "tea", "sweet", "throat"],
-  "Pepper Leaf Tea": ["tea", "calm", "drink", "relax", "caffeine free", "herbal"],
-  "Pepper Essential Oil": ["aroma", "diffuser", "essential oil", "grounding", "relax"],
-  "Pepper Body Scrub": ["scrub", "exfoliate", "rough skin", "smooth", "body care"],
-  "Herbal Massage Oil": ["massage", "muscle", "relax", "body", "warming", "oil"],
-  "Botanical Soft Soap": ["soap", "cleanse", "wash", "gentle", "skin", "daily"],
-  "Pepper Slimming Gel": ["gel", "active", "massage", "warming", "body", "fitness"],
-  "Herbal Cough Relief": ["cough", "throat", "herbal", "comfort", "wellness"],
-  "Pocket Pepper Spray": ["safety", "protection", "travel", "spray", "emergency"],
+  "Pepper Candy": ["candy", "sweet", "snack", "travel", "warming", "gift", "gula", "manis"],
+  "Pepper Honey": ["honey", "breakfast", "drink", "tea", "sweet", "throat", "madu", "tekak"],
+  "Herbal Tea": ["tea", "calm", "drink", "relax", "caffeine free", "herbal", "teh", "tenang", "daun"],
+  "Essential Oil": ["aroma", "diffuser", "essential oil", "grounding", "relax", "minyak pati", "wangi"],
+  "Body Scrub": ["scrub", "exfoliate", "rough skin", "smooth", "body care", "skrub", "kulit", "daki"],
+  "Massage Oil": ["massage", "muscle", "relax", "body", "warming", "oil", "urut", "lenguh", "sakit badan"],
+  "Botanical Soft Soap": ["soap", "cleanse", "wash", "gentle", "skin", "daily", "sabun", "mandi", "kulit"],
+  "Slimming Gel": ["gel", "active", "massage", "warming", "body", "fitness", "kurus", "lemak", "panas"],
+  "Herbal Cough Relief": ["cough", "throat", "herbal", "comfort", "wellness", "batuk", "tekak", "selsema"],
+  "Pocket Pepper Spray": ["safety", "protection", "travel", "spray", "emergency", "keselamatan", "bahaya"],
 };
 
 function findRecommendations(query: string) {
@@ -774,7 +775,11 @@ function StorefrontView() {
   } = useCart();
 
   const [menuOpen, setMenuOpen] = useState(false);
-  const [searchQuery, setSearchQueryState] = useState("");
+  const [activePage, setActivePage] = useState<ActivePageView>(() => {
+    if (window.location.hash === "#education") return "education";
+    if (window.location.hash === "#company-profile") return "company-profile";
+    return "store";
+  });
   const [activeCategory, setActiveCategory] = useState("All");
   const [wishlist, setWishlist] = useState<string[]>(() => {
     try {
@@ -786,11 +791,18 @@ function StorefrontView() {
   const [shoppingPanel, setShoppingPanel] = useState<"wishlist" | null>(null);
   const [productVideos, setProductVideos] = useState<Record<string, string>>({});
   const [messageSent, setMessageSent] = useState(false);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(() => {
+    const slug = new URLSearchParams(window.location.search).get("product");
+    return slug ? products.find((p) => toProductSlug(p.name) === slug) || null : null;
+  });
   const [finderOpen, setFinderOpen] = useState(window.location.hash === "#product-finder");
+
+  // Piperine Circle (Loyal Customer) State
   const [isCircleOpen, setIsCircleOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerBirthday, setCustomerBirthday] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<{
     type: "success" | "error";
@@ -816,6 +828,35 @@ function StorefrontView() {
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  // Sync browser URL with selected product modal
+  const openProductBrowserDetail = (product: Product) => {
+    setSelectedProduct(product);
+    const url = new URL(window.location.href);
+    url.searchParams.set("product", toProductSlug(product.name));
+    window.history.pushState({}, "", url.toString());
+  };
+
+  const closeProductBrowserDetail = () => {
+    setSelectedProduct(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("product");
+    window.history.pushState({}, "", url.toString());
+  };
+
+  useEffect(() => {
+    const syncProductFromUrl = () => {
+      const slug = new URLSearchParams(window.location.search).get("product");
+      if (!slug) {
+        setSelectedProduct(null);
+        return;
+      }
+      const match = products.find((p) => toProductSlug(p.name) === slug);
+      setSelectedProduct(match || null);
+    };
+    window.addEventListener("popstate", syncProductFromUrl);
+    return () => window.removeEventListener("popstate", syncProductFromUrl);
+  }, []);
 
   const openAuthModal = (mode: "login" | "register" = "login") => {
     setAuthMode(mode);
@@ -887,40 +928,50 @@ function StorefrontView() {
     setIsCircleOpen(true);
   };
 
-  const handleJoinCircleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleJoinCircleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const name = customerName.trim();
     const email = customerEmail.trim().toLowerCase();
+    const phone = customerPhone.trim();
+    const birthday = customerBirthday.trim();
 
-    if (!name || !email) {
-      setStatusMessage({ type: "error", text: "Please enter both your name and email address." });
+    if (!name || !email || !phone || !birthday) {
+      setStatusMessage({
+        type: "error",
+        text: "Please enter your name, phone number, birthday date, and email address.",
+      });
       return;
     }
 
     setSubmitting(true);
     try {
-      const registrations = JSON.parse(localStorage.getItem("piperine-loyal-customers") || "[]") as {
-        name: string;
-        email: string;
-      }[];
-      if (registrations.some((registration) => registration.email === email)) {
-        setStatusMessage({
-          type: "error",
-          text: "This email is already registered in the Piperine Circle.",
-        });
+      const { error } = await supabase
+        .from("loyal_customers")
+        .insert([{ name, email, phone, birthday }]);
+
+      if (error) {
+        if (error.code === "23505") {
+          setStatusMessage({
+            type: "error",
+            text: "This email is already registered in the Piperine Circle.",
+          });
+        } else {
+          setStatusMessage({
+            type: "error",
+            text: "Could not complete registration: " + error.message,
+          });
+        }
         return;
       }
 
-      localStorage.setItem(
-        "piperine-loyal-customers",
-        JSON.stringify([...registrations, { name, email }]),
-      );
       setStatusMessage({
         type: "success",
-        text: "Welcome to the Piperine Circle! Your details have been saved.",
+        text: "Welcome to the Piperine Circle! Your birthday and details have been saved.",
       });
       setCustomerName("");
       setCustomerEmail("");
+      setCustomerPhone("");
+      setCustomerBirthday("");
     } catch {
       setStatusMessage({
         type: "error",
@@ -938,16 +989,6 @@ function StorefrontView() {
         : products.filter((product) => product.category === activeCategory),
     [activeCategory],
   );
-  const filteredProducts = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return query
-      ? products.filter(
-          (product) =>
-            product.name.toLowerCase().includes(query) ||
-            product.category.toLowerCase().includes(query),
-        )
-      : [];
-  }, [searchQuery]);
   const featured = products.filter((product) => product.featured);
   const wishlistItems = products.filter((product) => wishlist.includes(product.name));
 
@@ -966,7 +1007,7 @@ function StorefrontView() {
   useEffect(() => {
     if (!selectedProduct) return;
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedProduct(null);
+      if (event.key === "Escape") closeProductBrowserDetail();
     };
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", closeOnEscape);
@@ -1006,26 +1047,45 @@ function StorefrontView() {
   }, [activeInfoPage, authModalOpen]);
 
   useEffect(() => {
-    const syncPage = () => setFinderOpen(window.location.hash === "#product-finder");
+    const syncPage = () => {
+      setFinderOpen(window.location.hash === "#product-finder");
+      if (window.location.hash === "#education") {
+        setActivePage("education");
+      } else if (window.location.hash === "#company-profile") {
+        setActivePage("company-profile");
+      } else {
+        setActivePage("store");
+      }
+    };
     window.addEventListener("hashchange", syncPage);
     return () => window.removeEventListener("hashchange", syncPage);
   }, []);
 
   const openFinder = () => {
     window.location.hash = "product-finder";
+    setActivePage("store");
     setFinderOpen(true);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  const openSpecialPage = (page: ActivePageView) => {
+    setFinderOpen(false);
+    setActivePage(page);
+    setMenuOpen(false);
+    window.history.pushState(null, "", page === "store" ? "#home" : `#${page}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const returnHome = (sectionId = "home") => {
     setFinderOpen(false);
+    setActivePage("store");
     window.history.pushState(null, "", `#${sectionId}`);
-    window.setTimeout(() => document.getElementById(sectionId)?.scrollIntoView(), 0);
+    window.setTimeout(() => document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth" }), 0);
   };
 
   const scrollTo = (id: string) => {
-    if (finderOpen) {
+    if (finderOpen || activePage !== "store") {
       returnHome(id);
       return;
     }
@@ -1078,10 +1138,6 @@ function StorefrontView() {
     );
   }
 
-  function setSearchQuery(query: string): void {
-    setSearchQueryState(query);
-  }
-
   return (
     <>
       <main>
@@ -1104,10 +1160,23 @@ function StorefrontView() {
               { label: "Home", id: "home" },
               { label: "Featured", id: "featured" },
               { label: "Catalogue", id: "catalogue" },
+              { label: "Education", id: "education" },
+              { label: "CO Profile", id: "company-profile" },
               { label: "Reviews", id: "reviews" },
               { label: "Contact", id: "contact" },
             ].map((item) => (
-              <button key={item.id} onClick={() => scrollTo(item.id)}>
+              <button
+                key={item.id}
+                onClick={() => {
+                  if (item.id === "education") {
+                    openSpecialPage("education");
+                  } else if (item.id === "company-profile") {
+                    openSpecialPage("company-profile");
+                  } else {
+                    scrollTo(item.id);
+                  }
+                }}
+              >
                 {item.label}
               </button>
             ))}
@@ -1285,890 +1354,918 @@ function StorefrontView() {
           </div>
         )}
 
-        <section id="featured" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
-          <h2>Featured Products</h2>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-              gap: "20px",
-              marginTop: "20px",
-            }}
-          >
-            {featured.map((product) => (
-              <ProductHoverCard
-                key={product.name}
-                productId={product.name.toLowerCase().replace(/\s+/g, "-")}
-                productName={product.name}
-                imageSrc={product.image || ""}
-                price={Number(product.price.replace(/[^\d.]/g, ""))}
-                onAddToCart={() => handleAddToCart(product, true)}
-              />
-            ))}
-          </div>
-        </section>
-
-        <section id="catalogue" style={{ padding: "48px 24px", maxWidth: "1200px", margin: "0 auto" }}>
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "24px" }}>
-            {["All", ...categories.map((c) => c.name)].map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => setActiveCategory(cat)}
-                style={{
-                  padding: "8px 14px",
-                  borderRadius: "999px",
-                  border: "1px solid #244723",
-                  backgroundColor: activeCategory === cat ? "#244723" : "transparent",
-                  color: activeCategory === cat ? "#ffffff" : "#244723",
-                  cursor: "pointer",
-                  fontWeight: 600,
-                }}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <h2>{catalogueContent[activeCategory]?.title || "Catalogue"}</h2>
-          <p>{catalogueContent[activeCategory]?.subtitle}</p>
-
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))",
-              gap: "20px",
-              marginTop: "20px",
-            }}
-          >
-            {filtered.map((product) => (
-              <ProductHoverCard
-                key={product.name}
-                productId={product.name.toLowerCase().replace(/\s+/g, "-")}
-                productName={product.name}
-                imageSrc={product.image || ""}
-                price={Number(product.price.replace(/[^\d.]/g, ""))}
-                onAddToCart={() => handleAddToCart(product, true)}
-              />
-            ))}
-          </div>
-        </section>
-
-        {finderOpen ? (
-          <ProductFinder
-            onBack={() => returnHome()}
-            onChoose={(product) => {
-              returnHome("catalogue");
-              handleAddToCart(product, true);
-            }}
+        {activePage === "education" ? (
+          <EducationPage
+            onBack={() => returnHome("home")}
+            onExploreCatalogue={() => returnHome("catalogue")}
+          />
+        ) : activePage === "company-profile" ? (
+          <CompanyProfilePage
+            onBack={() => returnHome("home")}
+            onExploreCatalogue={() => returnHome("catalogue")}
+            onContact={() => returnHome("contact")}
           />
         ) : (
           <>
-            <section id="home" className="hero">
-              <div className="hero-spice spice-a">
-                ● · ●<br />· ● ● ·
-              </div>
-              <div className="hero-spice spice-b">
-                ●<br />· ●
-              </div>
-              <div className="hero-copy">
-                <p className="eyebrow">Botanical wellness · Kuala Nerang, Kedah</p>
-                <h1>
-                  Precision healing.
-                  <br />
-                  <em>Powered by piperine.</em>
-                </h1>
-                <p className="hero-intro">
-                  Discover purposeful everyday wellness made with locally grown black pepper. From
-                  nourishing pantry staples to personal care, Piperine brings the precision of nature
-                  into every ritual.
-                </p>
-                <div className="hero-actions">
-                  <button className="primary-btn" onClick={() => scrollTo("catalogue")}>
-                    Explore catalogue <Icon name="arrow" />
-                  </button>
-                  <button className="text-btn" onClick={() => scrollTo("reviews")}>
-                    Customer reviews
-                  </button>
-                </div>
-                <div className="hero-meta">
-                  <div>
-                    <strong>100%</strong>
-                    <span>Locally sourced</span>
-                  </div>
-                  <div>
-                    <strong>4</strong>
-                    <span>Product families</span>
-                  </div>
-                  <div>
-                    <strong>Worldwide</strong>
-                    <span>Delivery</span>
-                  </div>
-                </div>
-              </div>
-              <div
-                className="hero-stage"
-                aria-label="Featured Piperine products"
-                style={{
-                  position: "relative",
-                  width: "100%",
-                  height: "100%",
-                  minHeight: "460px",
+            {finderOpen ? (
+              <ProductFinder
+                onBack={() => returnHome()}
+                onChoose={(product) => {
+                  returnHome("catalogue");
+                  openProductBrowserDetail(product);
                 }}
-              >
-                <div
-                  className="hero-stage"
-                  aria-label="Featured Piperine products"
-                  style={{
-                    position: "relative",
-                    width: "100%",
-                    height: "100%",
-                    minHeight: "520px",
-                    overflow: "hidden",
-                  }}
-                >
+              />
+            ) : (
+              <>
+                <section id="home" className="hero">
+                  <div className="hero-spice spice-a">
+                    ● · ●<br />· ● ● ·
+                  </div>
+                  <div className="hero-spice spice-b">
+                    ●<br />· ●
+                  </div>
+                  <div className="hero-copy">
+                    <p className="eyebrow">Botanical wellness · Kuala Nerang, Kedah</p>
+                    <h1>
+                      Precision healing.
+                      <br />
+                      <em>Powered by piperine.</em>
+                    </h1>
+                    <p className="hero-intro">
+                      Discover purposeful everyday wellness made with locally grown black pepper. From
+                      nourishing pantry staples to personal care, Piperine brings the precision of nature
+                      into every ritual.
+                    </p>
+                    <div className="hero-actions">
+                      <button className="primary-btn" onClick={() => scrollTo("catalogue")}>
+                        Explore catalogue <Icon name="arrow" />
+                      </button>
+                      <button className="text-btn" onClick={() => openSpecialPage("education")}>
+                        Pepper Education
+                      </button>
+                    </div>
+                    <div className="hero-meta">
+                      <div>
+                        <strong>100%</strong>
+                        <span>Locally sourced</span>
+                      </div>
+                      <div>
+                        <strong>4</strong>
+                        <span>Product families</span>
+                      </div>
+                      <div>
+                        <strong>Worldwide</strong>
+                        <span>Delivery</span>
+                      </div>
+                    </div>
+                  </div>
                   <div
-                    className="hero-photo-collage"
+                    className="hero-stage"
+                    aria-label="Featured Piperine products"
                     style={{
-                      position: "absolute",
-                      inset: 0,
+                      position: "relative",
                       width: "100%",
                       height: "100%",
-                      maxWidth: "none",
-                      maxHeight: "none",
-                      margin: 0,
-                      padding: 0,
-                      borderRadius: 0,
+                      minHeight: "460px",
                     }}
                   >
-                    <img
-                      src="/images/products/hero/product_image_homepage.jpg"
-                      alt="Piperine Blackpepper Candy"
+                    <div
+                      className="hero-stage"
+                      aria-label="Featured Piperine products"
                       style={{
-                        position: "absolute",
-                        inset: 0,
+                        position: "relative",
                         width: "100%",
                         height: "100%",
-                        maxWidth: "none",
-                        maxHeight: "none",
-                        objectFit: "cover",
-                        display: "block",
+                        minHeight: "520px",
+                        overflow: "hidden",
                       }}
-                    />
-                  </div>
-                </div>
-              </div>
-              <button className="scroll-cue" onClick={() => scrollTo("categories")}>
-                <span>Scroll to discover</span>
-                <i />
-              </button>
-            </section>
-
-            <aside className="social-rail" aria-label="Social media links">
-              <span>Follow the harvest</span>
-              <a
-                href="https://www.instagram.com/piperine.world?jplx=a3NrYW51MjBzYmlj"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram"
-              >
-                <Icon name="instagram" />
-              </a>
-              <a
-                href="https://tiktok.com/@piperine.world"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="TikTok"
-              >
-                <Icon name="tiktok" />
-              </a>
-              <a
-                className="wa"
-                href="https://wa.me/601127426615"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="WhatsApp"
-              >
-                <Icon name="whatsapp" />
-              </a>
-              <a
-                href="https://www.threads.com/@piperine.world"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Threads"
-              >
-                <Icon name="threads" />
-              </a>
-            </aside>
-
-            <button
-              className="spice-scroll-card"
-              onClick={() => scrollTo("reviews")}
-              aria-label="View Piperine customer reviews"
-            >
-              <span className="spice-image">
-                <img
-                  src="/images/black-pepper-spice-transparent.png"
-                  alt="Fresh green pepper berries beside dried black peppercorns"
-                />
-              </span>
-            </button>
-
-            <section id="categories" className="categories section-pad">
-              <div className="section-heading">
-                <div>
-                  <p className="eyebrow">More than a spice</p>
-                  <h2>
-                    Made for every
-                    <br />
-                    part of your day.
-                  </h2>
-                </div>
-                <p>
-                  From morning tea to nightly rituals, the warmth of Kuala Nerang black pepper finds a
-                  natural place in everyday life.
-                </p>
-              </div>
-              <div className="category-grid">
-                {categories.map((category, index) => (
-                  <button
-                    className={`category-card cat-${index + 1}`}
-                    key={category.name}
-                    onClick={() => {
-                      setActiveCategory(category.name);
-                      scrollTo("catalogue");
-                    }}
-                  >
-                    <span>{category.number}</span>
-                    <div className="category-art">
-                      {index === 0 && (
-                        <>
-                          <i className="cup" />
-                          <b className="steam">∿</b>
-                        </>
-                      )}
-                      {index === 1 && <ProductVisual product={products[3]} />}
-                      {index === 2 && (
-                        <>
-                          <i className="mortar" />
-                          <b className="herb">⌁</b>
-                        </>
-                      )}
-                      {index === 3 && <ProductVisual product={products[9]} />}
-                    </div>
-                    <h3>{category.name}</h3>
-                    <p>{category.description}</p>
-                    <i className="round-arrow">
-                      <Icon name="arrow" />
-                    </i>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            <section id="featured" className="featured">
-              <div className="featured-title">
-                <p className="eyebrow">The local favourites</p>
-                <h2>
-                  Meet our
-                  <br />
-                  <em>best sellers.</em>
-                </h2>
-                <p>Thoughtfully made in small batches using our homegrown black pepper.</p>
-                <button className="text-btn" onClick={() => scrollTo("catalogue")}>
-                  View all products <Icon name="arrow" />
-                </button>
-              </div>
-              <div className="marquee-window">
-                <div className="product-marquee">
-                  {[...featured, ...featured].map((product, index) => (
-                    <article className="feature-card" key={`${product.name}-${index}`}>
-                      <span className="product-tag">{product.category}</span>
-                      <div className="feature-art">
-                        <strong className="feature-price">{product.price}</strong>
-                        <ProductMedia product={product} />
-                      </div>
-                      <div className="feature-info">
-                        <div>
-                          <h3>{product.name}</h3>
-                          <p>
-                            {product.size} · {product.price}
-                          </p>
-                        </div>
-                        <div className="feature-card-actions">
-                          <button
-                            className={wishlist.includes(product.name) ? "active" : ""}
-                            onClick={() => toggleWishlist(product)}
-                            aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
-                          >
-                            <Icon name="heart" />
-                          </button>
-                          <button
-                            onClick={() => handleAddToCart(product, true)}
-                            aria-label={`Add ${product.name} to cart${cartQuantityMap[product.name] ? ` (${cartQuantityMap[product.name]} in cart)` : ""}`}
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-                <p className="drag-note">Products move automatically · hover to pause</p>
-              </div>
-            </section>
-
-            <VideoGallery />
-
-            <section id="reviews" className="reviews section-pad">
-              <div className="reviews-heading">
-                <div>
-                  <p className="eyebrow">Customer voices</p>
-                  <h2>
-                    Everyday rituals,
-                    <br />
-                    <em>shared by our community.</em>
-                  </h2>
-                </div>
-                <p>
-                  Feedback from customers who have made Piperine part of their pantry, personal-care,
-                  and wellbeing routines.
-                </p>
-              </div>
-              <div className="review-grid">
-                {[
-                  {
-                    quote:
-                      "The pepper honey has become my favourite addition to warm drinks. It is smooth, aromatic, and gently warming.",
-                    customer: "Aina R.",
-                    detail: "Returning customer · Kedah",
-                  },
-                  {
-                    quote:
-                      "I enjoy the massage oil after a long day. The texture glides well and the botanical aroma feels comforting.",
-                    customer: "Mei L.",
-                    detail: "Personal Care customer · Penang",
-                  },
-                  {
-                    quote:
-                      "The pepper candy is easy to carry and has a lovely balance of sweetness and warmth. I always keep a pouch nearby.",
-                    customer: "Hafiz M.",
-                    detail: "F&B customer · Selangor",
-                  },
-                ].map((review, index) => (
-                  <article key={review.customer}>
-                    <span>0{index + 1}</span>
-                    <div className="review-stars" aria-label="Five out of five stars">
-                      ★ ★ ★ ★ ★
-                    </div>
-                    <blockquote>“{review.quote}”</blockquote>
-                    <strong>{review.customer}</strong>
-                    <small>{review.detail}</small>
-                  </article>
-                ))}
-              </div>
-              <div className="loyalty-panel">
-                <div>
-                  <p className="eyebrow">For our loyal customers</p>
-                  <h3>
-                    Welcome to the
-                    <br />
-                    Piperine Circle.
-                  </h3>
-                </div>
-                <p>
-                  Returning customers can enjoy early access to new small-batch releases, members-only
-                  bundles, and thoughtful rewards on selected purchases.
-                </p>
-                <div className="loyalty-benefits">
-                  <span>
-                    <b>01</b> Early product access
-                  </span>
-                  <span>
-                    <b>02</b> Members-only bundles
-                  </span>
-                  <span>
-                    <b>03</b> Birthday rewards
-                  </span>
-                </div>
-                <button className="primary-btn" onClick={handleOpenCircle}>
-                  Join the Circle <Icon name="arrow" />
-                </button>
-              </div>
-            </section>
-
-            <section id="catalogue" className="shop section-pad">
-              <div className="catalogue-breadcrumb">
-                Piperine / E-catalogue / {activeCategory === "All" ? "All products" : activeCategory}
-              </div>
-              <div className="filters catalogue-filters" aria-label="Product catalogue categories">
-                {["All", ...categories.map((category) => category.name)].map((category) => (
-                  <button
-                    key={category}
-                    className={activeCategory === category ? "active" : ""}
-                    onClick={() => setActiveCategory(category)}
-                  >
-                    {category === "All" ? "All products" : category}
-                  </button>
-                ))}
-              </div>
-              <div className="catalogue-hero">
-                <h2>{catalogueContent[activeCategory].title}</h2>
-                <p>{catalogueContent[activeCategory].subtitle}</p>
-              </div>
-              <div className="catalogue-collection-note">
-                <span>The {activeCategory === "All" ? "complete" : activeCategory} collection</span>
-                <p>{catalogueContent[activeCategory].collection}</p>
-              </div>
-              <div className="catalogue-list">
-                {filtered.map((product, index) => (
-                  <article className="catalogue-product" key={product.name}>
-                    <div className="catalogue-product-media">
-                      <strong>{product.price}</strong>
-                      {productVideos[product.name] ? (
-                        <video
-                          className="catalogue-product-video"
-                          src={productVideos[product.name]}
-                          controls
-                          playsInline
-                        />
-                      ) : (
-                        <ProductMedia product={product} />
-                      )}
-                      <small>Piperine · Kuala Nerang, Kedah</small>
-                      <label className="catalogue-video-upload">
-                        <input
-                          type="file"
-                          accept="video/mp4,video/quicktime,video/webm"
-                          onChange={(event) => addProductVideo(product.name, event.target.files?.[0])}
-                        />
-                      </label>
-                    </div>
-                    <div className="catalogue-product-copy">
-                      <span className="catalogue-product-number">
-                        {String(index + 1).padStart(2, "0")} /{" "}
-                        {String(filtered.length).padStart(2, "0")}
-                      </span>
-                      <h3>{product.name}</h3>
-                      <p className="catalogue-short-description">{product.description}</p>
-                      <div className="catalogue-specs">
-                        <div>
-                          <span>Size</span>
-                          <strong>{product.size}</strong>
-                        </div>
-                        <div>
-                          <span>Price</span>
-                          <strong>{product.price}</strong>
-                        </div>
-                      </div>
-                      <div className="catalogue-origin">
-                        <h4>From the Piperine collection</h4>
-                        <p>
-                          Made for everyday rituals, breakfast and little moments of warmth. See the
-                          product details for highlights, usage guidance and important information.
-                        </p>
-                      </div>
-                      <div className="catalogue-product-actions">
-                        <button
-                          className="primary-btn dark"
-                          onClick={() => setSelectedProduct(product)}
-                        >
-                          Explore this product <Icon name="arrow" />
-                        </button>
-                        <button
-                          className="catalogue-quick-add"
-                          onClick={() => handleAddToCart(product, true)}
-                        >
-                          Add to bag
-                        </button>
-                        <button
-                          className={`catalogue-wishlist ${wishlist.includes(product.name) ? "active" : ""}`}
-                          onClick={() => toggleWishlist(product)}
-                          aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
-                        >
-                          <Icon name="heart" />
-                          {wishlist.includes(product.name) ? "Saved" : "Wishlist"}
-                        </button>
-                      </div>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </section>
-
-            {selectedProduct && (
-              <div
-                className="product-modal-backdrop"
-                role="presentation"
-                onMouseDown={(event) => {
-                  if (event.target === event.currentTarget) setSelectedProduct(null);
-                }}
-              >
-                <section
-                  className="product-modal"
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="product-modal-title"
-                >
-                  <button
-                    className="modal-close"
-                    onClick={() => setSelectedProduct(null)}
-                    aria-label="Close product details"
-                  >
-                    <Icon name="close" />
-                  </button>
-                  <div className="modal-art">
-                    <span>{selectedProduct.category}</span>
-                    <ProductMedia product={selectedProduct} />
-                  </div>
-                  <div className="modal-content">
-                    <p className="eyebrow">Piperine product catalogue</p>
-                    <h2 id="product-modal-title">{selectedProduct.name}</h2>
-                    <div className="modal-product-meta">
-                      <span>{selectedProduct.size}</span>
-                      <strong>{selectedProduct.price}</strong>
-                    </div>
-                    <p className="modal-description">{selectedProduct.details}</p>
-                    <div className="modal-detail-block">
-                      <h3>Product highlights</h3>
-                      <ul>
-                        {selectedProduct.highlights.map((highlight) => (
-                          <li key={highlight}>{highlight}</li>
-                        ))}
-                      </ul>
-                    </div>
-                    <div className="modal-detail-block">
-                      <h3>How to use</h3>
-                      <p>{selectedProduct.howToUse}</p>
-                    </div>
-                    <div className="modal-actions">
-                      <button
-                        className="primary-btn"
-                        onClick={() => handleAddToCart(selectedProduct, true)}
+                    >
+                      <div
+                        className="hero-photo-collage"
+                        style={{
+                          position: "absolute",
+                          inset: 0,
+                          width: "100%",
+                          height: "100%",
+                          maxWidth: "none",
+                          maxHeight: "none",
+                          margin: 0,
+                          padding: 0,
+                          borderRadius: 0,
+                        }}
                       >
-                        Add to bag <Icon name="bag" />
-                      </button>
-                      <button
-                        className={`modal-wishlist ${wishlist.includes(selectedProduct.name) ? "active" : ""}`}
-                        onClick={() => toggleWishlist(selectedProduct)}
-                      >
-                        <Icon name="heart" />
-                        {wishlist.includes(selectedProduct.name) ? "Saved" : "Add to wishlist"}
-                      </button>
-                      <button className="text-btn" onClick={() => setSelectedProduct(null)}>
-                        Continue browsing
-                      </button>
+                        <img
+                          src="/images/products/hero/product_image_homepage.jpg"
+                          alt="Piperine Blackpepper Candy"
+                          style={{
+                            position: "absolute",
+                            inset: 0,
+                            width: "100%",
+                            height: "100%",
+                            maxWidth: "none",
+                            maxHeight: "none",
+                            objectFit: "cover",
+                            display: "block",
+                          }}
+                        />
+                      </div>
                     </div>
                   </div>
+                  <button className="scroll-cue" onClick={() => scrollTo("categories")}>
+                    <span>Scroll to discover</span>
+                    <i />
+                  </button>
                 </section>
-              </div>
-            )}
 
-            <section id="contact" className="contact">
-              <div className="contact-intro">
-                <p className="eyebrow">Let’s talk pepper</p>
-                <h2>
-                  Contact
-                  <br /> <em>Piperine.</em>
-                </h2>
-                <p>
-                  We would love to hear from you. Connect with our team for product questions,
-                  wholesale enquiries, and worldwide orders.
-                </p>
-                <div className="contact-details">
-                  <a href="mailto:hellopiperine@gmail.com">hellopiperine@gmail.com</a>
-                  <span>Kuala Nerang, Kedah, Malaysia</span>
-                </div>
-              </div>
-              <form
-                className="contact-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  setMessageSent(true);
-                  event.currentTarget.reset();
-                }}
-              >
-                <div className="form-row">
-                  <label>
-                    Your name
-                    <input name="name" type="text" placeholder="Full name" required />
-                  </label>
-                  <label>
-                    Email address
-                    <input name="email" type="email" placeholder="you@example.com" required />
-                  </label>
-                </div>
-                <label>
-                  How can we help?
-                  <textarea
-                    name="message"
-                    rows={4}
-                    placeholder="Tell us about your enquiry"
-                    required
-                  />
-                </label>
-                <div className="form-submit">
-                  <button className="primary-btn" type="submit">
-                    Send enquiry <Icon name="arrow" />
-                  </button>
-                  {messageSent && <p role="status">Thank you. Your enquiry has been received.</p>}
-                </div>
-              </form>
-              <div className="contact-whatsapp">
-                <span>Prefer a quick reply?</span>
-                <a href="https://wa.me/601127426615" target="_blank" rel="noreferrer">
-                  Chat on WhatsApp <Icon name="arrow" />
-                </a>
-              </div>
-              <div className="contact-peppers">
-                ● · ● ·<br />· ● ● ● ·
-              </div>
-            </section>
-
-            <footer>
-              <a className="brand footer-brand" href="#home">
-                <span className="brand-mark brand-logo">
-                  <img src="/images/piperine-logo.png" alt="" />
-                </span>
-                <span className="brand-lockup">
-                  <b>PIPERINE</b>
-                  <small>PRECISION HEALING THROUGH PIPERINE</small>
-                </span>
-              </a>
-              <p>Precision healing through piperine.</p>
-
-              {/* IKEA-inspired Footer Columns for Customer Service & Brand Information */}
-              <div
-                style={{
-                  width: "100%",
-                  maxWidth: "820px",
-                  margin: "24px auto",
-                  padding: "24px 0",
-                  borderTop: "1px solid rgba(255,255,255,0.14)",
-                  borderBottom: "1px solid rgba(255,255,255,0.14)",
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: "32px",
-                  textAlign: "left",
-                }}
-              >
-                <div>
-                  <h4
-                    style={{
-                      fontSize: "0.95rem",
-                      fontWeight: 700,
-                      marginBottom: "14px",
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    Customer service
-                  </h4>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: 0,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
-                  >
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setActiveInfoPage("shipping")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        International shipping & deliveries
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setActiveInfoPage("returns")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        Return policies
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setActiveInfoPage("faq")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        FAQ
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => scrollTo("contact")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        Share your feedback
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-
-                <div>
-                  <h4
-                    style={{
-                      fontSize: "0.95rem",
-                      fontWeight: 700,
-                      marginBottom: "14px",
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    This is Piperine
-                  </h4>
-                  <ul
-                    style={{
-                      listStyle: "none",
-                      padding: 0,
-                      margin: 0,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "10px",
-                    }}
-                  >
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setActiveInfoPage("about")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        About us
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => setActiveInfoPage("terms")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        Terms and conditions
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={handleOpenCircle}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        Piperine Circle
-                      </button>
-                    </li>
-                    <li>
-                      <button
-                        type="button"
-                        onClick={() => openAuthModal("login")}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          padding: 0,
-                          color: "inherit",
-                          opacity: 0.85,
-                          cursor: "pointer",
-                          fontSize: "0.9rem",
-                          textAlign: "left",
-                        }}
-                      >
-                        {currentUser ? `Account (${currentUser.name})` : "Member sign in / register"}
-                      </button>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <div>
-                {["Instagram", "TikTok", "WhatsApp", "Threads"].map((social) => (
+                <aside className="social-rail" aria-label="Social media links">
+                  <span>Follow the harvest</span>
                   <a
-                    key={social}
-                    href={
-                      social === "WhatsApp" ? "https://wa.me/" : `https://${social.toLowerCase()}.com`
-                    }
+                    href="https://www.instagram.com/piperine.world?jplx=a3NrYW51MjBzYmlj"
                     target="_blank"
                     rel="noreferrer"
+                    aria-label="Instagram"
                   >
-                    {social}
+                    <Icon name="instagram" />
                   </a>
-                ))}
-              </div>
-              <small>© 2026 Piperine. Rooted locally, shared globally.</small>
-              <small>
-                You have 14 to 30 days from the date of delivery to request a return or exchange.
-                By browsing or buying from our website or store, you agree to follow these Terms and
-                Conditions and any applicable local consumer laws.
-              </small>
-            </footer>
+                  <a
+                    href="https://tiktok.com/@piperine.world"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="TikTok"
+                  >
+                    <Icon name="tiktok" />
+                  </a>
+                  <a
+                    className="wa"
+                    href="https://wa.me/601127426615"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="WhatsApp"
+                  >
+                    <Icon name="whatsapp" />
+                  </a>
+                  <a
+                    href="https://www.threads.com/@piperine.world"
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Threads"
+                  >
+                    <Icon name="threads" />
+                  </a>
+                </aside>
+
+                <button
+                  className="spice-scroll-card"
+                  onClick={() => openSpecialPage("education")}
+                  aria-label="Learn about Piper nigrum leaves and peppercorns"
+                >
+                  <span className="spice-image">
+                    <img
+                      src="/images/black-pepper-spice-transparent.png"
+                      alt="Fresh green pepper berries beside dried black peppercorns"
+                    />
+                  </span>
+                </button>
+
+                <section id="categories" className="categories section-pad">
+                  <div className="section-heading">
+                    <div>
+                      <p className="eyebrow">More than a spice</p>
+                      <h2>
+                        Made for every
+                        <br />
+                        part of your day.
+                      </h2>
+                    </div>
+                    <p>
+                      From morning tea to nightly rituals, the warmth of Kuala Nerang black pepper finds a
+                      natural place in everyday life.
+                    </p>
+                  </div>
+                  <div className="category-grid">
+                    {categories.map((category, index) => (
+                      <button
+                        className={`category-card cat-${index + 1}`}
+                        key={category.name}
+                        onClick={() => {
+                          setActiveCategory(category.name);
+                          scrollTo("catalogue");
+                        }}
+                      >
+                        <span>{category.number}</span>
+                        <div className="category-art">
+                          {index === 0 && (
+                            <>
+                              <i className="cup" />
+                              <b className="steam">∿</b>
+                            </>
+                          )}
+                          {index === 1 && <ProductVisual product={products[3]} />}
+                          {index === 2 && (
+                            <>
+                              <i className="mortar" />
+                              <b className="herb">⌁</b>
+                            </>
+                          )}
+                          {index === 3 && <ProductVisual product={products[9]} />}
+                        </div>
+                        <h3>{category.name}</h3>
+                        <p>{category.description}</p>
+                        <i className="round-arrow">
+                          <Icon name="arrow" />
+                        </i>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+
+                <section id="featured" className="featured">
+                  <div className="featured-title">
+                    <p className="eyebrow">The local favourites</p>
+                    <h2>
+                      Meet our
+                      <br />
+                      <em>best sellers.</em>
+                    </h2>
+                    <p>Thoughtfully made in small batches using our homegrown black pepper.</p>
+                    <button className="text-btn" onClick={() => scrollTo("catalogue")}>
+                      View all products <Icon name="arrow" />
+                    </button>
+                  </div>
+                  <div className="marquee-window">
+                    <div className="product-marquee">
+                      {[...featured, ...featured].map((product, index) => (
+                        <article className="feature-card" key={`${product.name}-${index}`}>
+                          <span className="product-tag">{product.category}</span>
+                          <a
+                            href={`?product=${toProductSlug(product.name)}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              openProductBrowserDetail(product);
+                            }}
+                            style={{ textDecoration: "none", color: "inherit" }}
+                          >
+                            <div className="feature-art">
+                              <strong className="feature-price">{product.price}</strong>
+                              <ProductMedia product={product} />
+                            </div>
+                          </a>
+                          <div className="feature-info">
+                            <div>
+                              <h3>
+                                <a
+                                  href={`?product=${toProductSlug(product.name)}`}
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    openProductBrowserDetail(product);
+                                  }}
+                                  style={{ textDecoration: "none", color: "inherit" }}
+                                >
+                                  {product.name}
+                                </a>
+                              </h3>
+                              <p>
+                                {product.size} · {product.price}
+                              </p>
+                            </div>
+                            <div className="feature-card-actions">
+                              <button
+                                className={wishlist.includes(product.name) ? "active" : ""}
+                                onClick={() => toggleWishlist(product)}
+                                aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
+                              >
+                                <Icon name="heart" />
+                              </button>
+                              <button
+                                onClick={() => handleAddToCart(product, true)}
+                                aria-label={`Add ${product.name} to cart${cartQuantityMap[product.name] ? ` (${cartQuantityMap[product.name]} in cart)` : ""}`}
+                              >
+                                +
+                              </button>
+                            </div>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                    <p className="drag-note">Products move automatically · hover to pause</p>
+                  </div>
+                </section>
+
+                <VideoGallery />
+
+                <section id="reviews" className="reviews section-pad">
+                  <div className="reviews-heading">
+                    <div>
+                      <p className="eyebrow">Customer voices</p>
+                      <h2>
+                        Everyday rituals,
+                        <br />
+                        <em>shared by our community.</em>
+                      </h2>
+                    </div>
+                    <p>
+                      Feedback from customers who have made Piperine part of their pantry, personal-care,
+                      and wellbeing routines.
+                    </p>
+                  </div>
+                  <div className="review-grid">
+                    {[
+                      {
+                        quote:
+                          "The pepper honey has become my favourite addition to warm drinks. It is smooth, aromatic, and gently warming.",
+                        customer: "Aina R.",
+                        detail: "Returning customer · Kedah",
+                      },
+                      {
+                        quote:
+                          "I enjoy the massage oil after a long day. The texture glides well and the botanical aroma feels comforting.",
+                        customer: "Mei L.",
+                        detail: "Personal Care customer · Penang",
+                      },
+                      {
+                        quote:
+                          "The pepper candy is easy to carry and has a lovely balance of sweetness and warmth. I always keep a pouch nearby.",
+                        customer: "Hafiz M.",
+                        detail: "F&B customer · Selangor",
+                      },
+                    ].map((review, index) => (
+                      <article key={review.customer}>
+                        <span>0{index + 1}</span>
+                        <div className="review-stars" aria-label="Five out of five stars">
+                          ★ ★ ★ ★ ★
+                        </div>
+                        <blockquote>“{review.quote}”</blockquote>
+                        <strong>{review.customer}</strong>
+                        <small>{review.detail}</small>
+                      </article>
+                    ))}
+                  </div>
+                  <div className="loyalty-panel">
+                    <div>
+                      <p className="eyebrow">For our loyal customers</p>
+                      <h3>
+                        Welcome to the
+                        <br />
+                        Piperine Circle.
+                      </h3>
+                    </div>
+                    <p>
+                      Returning customers can enjoy early access to new small-batch releases, members-only
+                      bundles, and thoughtful rewards on selected purchases.
+                    </p>
+                    <div className="loyalty-benefits">
+                      <span>
+                        <b>01</b> Early product access
+                      </span>
+                      <span>
+                        <b>02</b> Members-only bundles
+                      </span>
+                      <span>
+                        <b>03</b> Birthday rewards
+                      </span>
+                    </div>
+                    <button className="primary-btn" onClick={handleOpenCircle}>
+                      Join the Circle <Icon name="arrow" />
+                    </button>
+                  </div>
+                </section>
+
+                <section id="catalogue" className="shop section-pad">
+                  <div className="catalogue-breadcrumb">
+                    Piperine / E-catalogue / {activeCategory === "All" ? "All products" : activeCategory}
+                  </div>
+                  <div className="filters catalogue-filters" aria-label="Product catalogue categories">
+                    {["All", ...categories.map((category) => category.name)].map((category) => (
+                      <button
+                        key={category}
+                        className={activeCategory === category ? "active" : ""}
+                        onClick={() => setActiveCategory(category)}
+                      >
+                        {category === "All" ? "All products" : category}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="catalogue-hero">
+                    <h2>{catalogueContent[activeCategory].title}</h2>
+                    <p>{catalogueContent[activeCategory].subtitle}</p>
+                  </div>
+                  <div className="catalogue-collection-note">
+                    <span>The {activeCategory === "All" ? "complete" : activeCategory} collection</span>
+                    <p>{catalogueContent[activeCategory].collection}</p>
+                  </div>
+                  <div className="catalogue-list">
+                    {filtered.map((product, index) => (
+                      <article className="catalogue-product" key={product.name}>
+                        <div className="catalogue-product-media">
+                          <strong>{product.price}</strong>
+                          {productVideos[product.name] ? (
+                            <video
+                              className="catalogue-product-video"
+                              src={productVideos[product.name]}
+                              controls
+                              playsInline
+                            />
+                          ) : (
+                            <a
+                              href={`?product=${toProductSlug(product.name)}`}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                openProductBrowserDetail(product);
+                              }}
+                              aria-label={`Read more about ${product.name}`}
+                            >
+                              <ProductMedia product={product} />
+                            </a>
+                          )}
+                          <small>Piperine · Kuala Nerang, Kedah</small>
+                          <label className="catalogue-video-upload">
+                            <input
+                              type="file"
+                              accept="video/mp4,video/quicktime,video/webm"
+                              onChange={(event) => addProductVideo(product.name, event.target.files?.[0])}
+                            />
+                          </label>
+                        </div>
+                        <div className="catalogue-product-copy">
+                          <span className="catalogue-product-number">
+                            {String(index + 1).padStart(2, "0")} /{" "}
+                            {String(filtered.length).padStart(2, "0")}
+                          </span>
+                          <h3>
+                            <a
+                              href={`?product=${toProductSlug(product.name)}`}
+                              onClick={(e) => {
+                                e.preventDefault();
+                                openProductBrowserDetail(product);
+                              }}
+                              style={{ textDecoration: "none", color: "inherit" }}
+                            >
+                              {product.name}
+                            </a>
+                          </h3>
+                          <p className="catalogue-short-description">{product.description}</p>
+                          <div className="catalogue-specs">
+                            <div>
+                              <span>Size</span>
+                              <strong>{product.size}</strong>
+                            </div>
+                            <div>
+                              <span>Price</span>
+                              <strong>{product.price}</strong>
+                            </div>
+                          </div>
+                          <div className="catalogue-origin">
+                            <h4>From the Piperine collection</h4>
+                            <p>
+                              Made for everyday rituals, breakfast and little moments of warmth. Click
+                              below to view full product details, highlights, and usage guidance in
+                              your browser.
+                            </p>
+                          </div>
+                          <div className="catalogue-product-actions">
+                            <a
+                              href={`?product=${toProductSlug(product.name)}`}
+                              className="primary-btn dark"
+                              onClick={(e) => {
+                                e.preventDefault();
+                                openProductBrowserDetail(product);
+                              }}
+                              style={{ textDecoration: "none" }}
+                            >
+                              Read more &amp; explore <Icon name="arrow" />
+                            </a>
+                            <button
+                              className="catalogue-quick-add"
+                              onClick={() => handleAddToCart(product, true)}
+                            >
+                              Add to bag
+                            </button>
+                            <button
+                              className={`catalogue-wishlist ${wishlist.includes(product.name) ? "active" : ""}`}
+                              onClick={() => toggleWishlist(product)}
+                              aria-label={`${wishlist.includes(product.name) ? "Remove" : "Add"} ${product.name} ${wishlist.includes(product.name) ? "from" : "to"} wishlist`}
+                            >
+                              <Icon name="heart" />
+                              {wishlist.includes(product.name) ? "Saved" : "Wishlist"}
+                            </button>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+
+                <section id="contact" className="contact">
+                  <div className="contact-intro">
+                    <p className="eyebrow">Let’s talk pepper</p>
+                    <h2>
+                      Contact
+                      <br /> <em>Piperine.</em>
+                    </h2>
+                    <p>
+                      We would love to hear from you. Connect with our team for product questions,
+                      wholesale enquiries, and worldwide orders.
+                    </p>
+                    <div className="contact-details">
+                      <a href="mailto:hellopiperine@gmail.com">hellopiperine@gmail.com</a>
+                      <span>Kuala Nerang, Kedah, Malaysia</span>
+                    </div>
+                  </div>
+                  <form
+                    className="contact-form"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      setMessageSent(true);
+                      event.currentTarget.reset();
+                    }}
+                  >
+                    <div className="form-row">
+                      <label>
+                        Your name
+                        <input name="name" type="text" placeholder="Full name" required />
+                      </label>
+                      <label>
+                        Email address
+                        <input name="email" type="email" placeholder="you@example.com" required />
+                      </label>
+                    </div>
+                    <label>
+                      How can we help?
+                      <textarea
+                        name="message"
+                        rows={4}
+                        placeholder="Tell us about your enquiry"
+                        required
+                      />
+                    </label>
+                    <div className="form-submit">
+                      <button className="primary-btn" type="submit">
+                        Send enquiry <Icon name="arrow" />
+                      </button>
+                      {messageSent && <p role="status">Thank you. Your enquiry has been received.</p>}
+                    </div>
+                  </form>
+                  <div className="contact-whatsapp">
+                    <span>Prefer a quick reply?</span>
+                    <a href="https://wa.me/601127426615" target="_blank" rel="noreferrer">
+                      Chat on WhatsApp <Icon name="arrow" />
+                    </a>
+                  </div>
+                  <div className="contact-peppers">
+                    ● · ● ·<br />· ● ● ● ·
+                  </div>
+                </section>
+              </>
+            )}
           </>
         )}
+
+        <footer>
+          <a className="brand footer-brand" href="#home" onClick={() => returnHome("home")}>
+            <span className="brand-mark brand-logo">
+              <img src="/images/piperine-logo.png" alt="" />
+            </span>
+            <span className="brand-lockup">
+              <b>PIPERINE</b>
+              <small>PRECISION HEALING THROUGH PIPERINE</small>
+            </span>
+          </a>
+          <p>Precision healing through piperine.</p>
+
+          <div
+            style={{
+              width: "100%",
+              maxWidth: "820px",
+              margin: "24px auto",
+              padding: "24px 0",
+              borderTop: "1px solid rgba(255,255,255,0.14)",
+              borderBottom: "1px solid rgba(255,255,255,0.14)",
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: "32px",
+              textAlign: "left",
+            }}
+          >
+            <div>
+              <h4
+                style={{
+                  fontSize: "0.95rem",
+                  fontWeight: 700,
+                  marginBottom: "14px",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                Customer service
+              </h4>
+              <ul
+                style={{
+                  listStyle: "none",
+                  padding: 0,
+                  margin: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveInfoPage("shipping")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    International shipping &amp; deliveries
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveInfoPage("returns")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    Return policies
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveInfoPage("faq")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    FAQ
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => scrollTo("contact")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    Share your feedback
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <h4
+                style={{
+                  fontSize: "0.95rem",
+                  fontWeight: 700,
+                  marginBottom: "14px",
+                  letterSpacing: "0.02em",
+                }}
+              >
+                This is Piperine
+              </h4>
+              <ul
+                style={{
+                  listStyle: "none",
+                  padding: 0,
+                  margin: 0,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openSpecialPage("company-profile")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    Company Profile (CO Profile)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openSpecialPage("education")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    Pepper Education (Vine, Leaves &amp; Berries)
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveInfoPage("about")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    About us
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveInfoPage("terms")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    Terms and conditions
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={handleOpenCircle}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    Piperine Circle
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => openAuthModal("login")}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      padding: 0,
+                      color: "inherit",
+                      opacity: 0.85,
+                      cursor: "pointer",
+                      fontSize: "0.9rem",
+                      textAlign: "left",
+                    }}
+                  >
+                    {currentUser ? `Account (${currentUser.name})` : "Member sign in / register"}
+                  </button>
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <div>
+            {["Instagram", "TikTok", "WhatsApp", "Threads"].map((social) => (
+              <a
+                key={social}
+                href={
+                  social === "WhatsApp" ? "https://wa.me/" : `https://${social.toLowerCase()}.com`
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                {social}
+              </a>
+            ))}
+          </div>
+          <small>© 2026 Piperine. Rooted locally, shared globally.</small>
+          <small>
+            You have 14 to 30 days from the date of delivery to request a return or exchange.
+            By browsing or buying from our website or store, you agree to follow these Terms and
+            Conditions and any applicable local consumer laws.
+          </small>
+        </footer>
       </main>
+
+      {/* Product Detail Browser Modal (?product=slug) */}
+      {selectedProduct && (
+        <div
+          className="product-modal-backdrop"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) closeProductBrowserDetail();
+          }}
+        >
+          <section
+            className="product-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="product-modal-title"
+          >
+            <button
+              className="modal-close"
+              onClick={closeProductBrowserDetail}
+              aria-label="Close product details"
+            >
+              <Icon name="close" />
+            </button>
+            <div className="modal-art">
+              <span>{selectedProduct.category}</span>
+              <ProductMedia product={selectedProduct} />
+            </div>
+            <div className="modal-content">
+              <p className="eyebrow">Piperine product catalogue</p>
+              <h2 id="product-modal-title">{selectedProduct.name}</h2>
+              <div className="modal-product-meta">
+                <span>{selectedProduct.size}</span>
+                <strong>{selectedProduct.price}</strong>
+              </div>
+              <p className="modal-description">{selectedProduct.details}</p>
+              <div className="modal-detail-block">
+                <h3>Product highlights</h3>
+                <ul>
+                  {selectedProduct.highlights.map((highlight) => (
+                    <li key={highlight}>{highlight}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="modal-detail-block">
+                <h3>How to use</h3>
+                <p>{selectedProduct.howToUse}</p>
+              </div>
+              <div className="modal-actions">
+                <button
+                  className="primary-btn"
+                  onClick={() => handleAddToCart(selectedProduct, true)}
+                >
+                  Add to bag <Icon name="bag" />
+                </button>
+                <button
+                  className={`modal-wishlist ${wishlist.includes(selectedProduct.name) ? "active" : ""}`}
+                  onClick={() => toggleWishlist(selectedProduct)}
+                >
+                  <Icon name="heart" />
+                  {wishlist.includes(selectedProduct.name) ? "Saved" : "Add to wishlist"}
+                </button>
+                <button className="text-btn" onClick={closeProductBrowserDetail}>
+                  Continue browsing
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      )}
 
       <CartDrawer
         adminPath="/admin"
@@ -2178,7 +2275,7 @@ function StorefrontView() {
         onBrowseCatalogue={() => scrollTo("catalogue")}
       />
 
-      {/* Info Pages Modal (About Us, FAQ, Return Policies, International Shipping, Terms) */}
+      {/* Info Pages Modal */}
       {activeInfoPage && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
@@ -2412,6 +2509,7 @@ function StorefrontView() {
         </div>
       )}
 
+      {/* Join the Piperine Circle Modal (Saves Name, Phone, Birthday & Email to Supabase) */}
       {isCircleOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
           <div className="relative w-full max-w-md border border-[#d49b35]/40 bg-[#123524] p-6 text-[#f7f3e8] shadow-xl">
@@ -2426,7 +2524,8 @@ function StorefrontView() {
             <p className="mb-2 text-xs uppercase tracking-[0.2em] text-[#d49b35]">Piperine Circle</p>
             <h2 className="mb-2 font-serif text-2xl font-semibold">Join as a Loyal Customer</h2>
             <p className="mb-6 text-sm text-[#f7f3e8]/80">
-              Register with your name and email for early access, members-only bundles, and birthday rewards.
+              Register with your details and birthday date for early access, members-only bundles,
+              and birthday rewards.
             </p>
             <form onSubmit={handleJoinCircleSubmit} className="space-y-4">
               <div>
@@ -2444,6 +2543,39 @@ function StorefrontView() {
                   onChange={(event) => setCustomerName(event.target.value)}
                   placeholder="Your name"
                   className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="circle-phone"
+                  className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90"
+                >
+                  Phone Number
+                </label>
+                <input
+                  id="circle-phone"
+                  type="tel"
+                  required
+                  value={customerPhone}
+                  onChange={(event) => setCustomerPhone(event.target.value)}
+                  placeholder="+60 11-2742 6615"
+                  className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] placeholder:text-[#f7f3e8]/40 focus:border-[#d49b35] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="circle-birthday"
+                  className="mb-1 block text-xs uppercase tracking-wider text-[#f7f3e8]/90"
+                >
+                  Birthday Date
+                </label>
+                <input
+                  id="circle-birthday"
+                  type="date"
+                  required
+                  value={customerBirthday}
+                  onChange={(event) => setCustomerBirthday(event.target.value)}
+                  className="w-full border border-[#f7f3e8]/25 bg-[#0c2418] px-3.5 py-2.5 text-sm text-[#f7f3e8] focus:border-[#d49b35] focus:outline-none"
                 />
               </div>
               <div>

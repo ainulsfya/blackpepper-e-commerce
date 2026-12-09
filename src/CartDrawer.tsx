@@ -33,6 +33,7 @@ export default function CartDrawer({
 
   const [step, setStep] = useState<DrawerStep>(initialStep);
   const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
   const [deliveryAddress, setDeliveryAddress] = useState("");
   const [shippingRegion, setShippingRegion] = useState<ShippingRegion>("domestic");
@@ -97,8 +98,13 @@ export default function CartDrawer({
     e.preventDefault();
     setCheckoutError("");
 
-    if (!customerName.trim() || !customerEmail.trim() || !deliveryAddress.trim()) {
-      setCheckoutError("Please fill in your name, email, and delivery address.");
+    if (
+      !customerName.trim() ||
+      !customerPhone.trim() ||
+      !customerEmail.trim() ||
+      !deliveryAddress.trim()
+    ) {
+      setCheckoutError("Please fill in your name, phone number, email, and delivery address.");
       return;
     }
 
@@ -133,6 +139,7 @@ export default function CartDrawer({
         },
         body: JSON.stringify({
           customer_name: customerName.trim(),
+          customer_phone: customerPhone.trim(),
           customer_email: customerEmail.trim(),
           delivery_address: deliveryAddress.trim(),
           shipping_region: shippingRegion,
@@ -280,6 +287,14 @@ export default function CartDrawer({
                       placeholder="Full Name"
                       value={customerName}
                       onChange={(e) => setCustomerName(e.target.value)}
+                      required
+                      style={styles.checkoutInput}
+                    />
+                    <input
+                      type="tel"
+                      placeholder="Phone Number (e.g. +60 11-2742 6615)"
+                      value={customerPhone}
+                      onChange={(e) => setCustomerPhone(e.target.value)}
                       required
                       style={styles.checkoutInput}
                     />
@@ -509,37 +524,35 @@ export default function CartDrawer({
                     onClick={() => setStep("checkout")}
                     style={styles.dualPillRightBtn}
                   >
-                    {/* Policy & Return Micro-Notice — Place directly above your Checkout button */}
-<div className="mb-3 rounded-xl bg-stone-200/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-stone-600">
-  <p>
-    ✓ <strong>14–30 day return window</strong> on unopened items.{' '}
-    By proceeding to checkout, you agree to Piperine&apos;s{' '}
-    <button
-      type="button"
-      onClick={() => onOpenPolicy?.('terms')}
-      className="underline font-medium text-[#1B3B2B] hover:opacity-75"
-    >
-      Terms &amp; Conditions
-    </button>{' '}
-    and{' '}
-    <button
-      type="button"
-      onClick={() => onOpenPolicy?.('returns')}
-      className="underline font-medium text-[#1B3B2B] hover:opacity-75"
-    >
-      Return Policy
-    </button>
-    .
-  </p>
-</div>
+                    <div className="mb-3 rounded-xl bg-stone-200/60 px-3.5 py-2.5 text-[11px] leading-relaxed text-stone-600">
+                      <p>
+                        ✓ <strong>14–30 day return window</strong> on unopened items.{" "}
+                        By proceeding to checkout, you agree to Piperine&apos;s{" "}
+                        <button
+                          type="button"
+                          onClick={() => onOpenPolicy("terms")}
+                          className="underline font-medium text-[#1B3B2B] hover:opacity-75"
+                        >
+                          Terms &amp; Conditions
+                        </button>{" "}
+                        and{" "}
+                        <button
+                          type="button"
+                          onClick={() => onOpenPolicy("returns")}
+                          className="underline font-medium text-[#1B3B2B] hover:opacity-75"
+                        >
+                          Return Policy
+                        </button>
+                        .
+                      </p>
+                    </div>
 
-{/* Your existing Checkout Button goes right below here */}
-<button
-  onClick={handleCheckout}
-  className="w-full py-3.5 rounded-full bg-[#1B3B2B] text-[#FAF7F2] font-medium tracking-wider uppercase text-xs hover:opacity-90 transition"
->
-  Proceed to Checkout
-</button>
+                    <button
+                      onClick={handleCheckout}
+                      className="w-full py-3.5 rounded-full bg-[#1B3B2B] text-[#FAF7F2] font-medium tracking-wider uppercase text-xs hover:opacity-90 transition"
+                    >
+                      Proceed to Checkout
+                    </button>
                     Place Order
                   </button>
                 </div>
@@ -551,6 +564,7 @@ export default function CartDrawer({
     </div>
   );
 }
+
 const styles: Record<string, React.CSSProperties> = {
   backdrop: {
     position: "fixed",
