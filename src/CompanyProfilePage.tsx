@@ -12,8 +12,8 @@ type TeamMemberSlot = {
 
 // Add your team member names, roles, and image paths here
 const teamMembers: TeamMemberSlot[] = [
-  { name: "Ainul Sofiya", role: "=Project Manager", photo: "images/ainul-formal.jpeg" },
-  { name: "Alya Yasmien", role: "Marketing Manager", photo: "images/alya-formal.jpeg" },
+  { name: "Ainul Sofiya", role: "Project Manager", photo: "images/ainul-formal.jpeg" },
+  { name: "Alya Yasmien", role: "Marketing Manager", photo: "images/formal-alya.jpg" },
   { name: "Fatin Sahira", role: "HR Manager", photo: "images/formal-fatin.jpeg" },
   { name: "Nor Hidayah", role: "IT Manager", photo: "images/formal-dayah.jpg" },
 ];

@@ -8,11 +8,11 @@ const FALLBACK_IMAGE = "/images/black-pepper-spice-transparent.png";
 // Put your own image files inside public/images/education/
 // and update each path below to match your filenames.
 const EDUCATION_IMAGES = {
-  cultivarKuching: "/images/tropical-pepper.jpg",
-  cultivarSemonggokAman: "/images/essential oil.jpg",
-  cultivarSemonggokEmas: "/images/consistent-berry.jpg",
+  cultivarKedah: "/images/tropical-pepper.jpg",
+  cultivarSemongokAman: "/images/essential oil.jpg",
+  cultivarSemongokEmas: "/images/consistent-berry.jpg",
   leafMatureLateral: "/images/leaf-pepper.jpg",
-  leafYoungShoots: "/images/education/leaf-young-shoots.jpg",
+  leafYoungShoots: "/images/young-pepper.jpg",
   berryBeforeDrying: "/images/pepper-before.jpg",
   berryAfterDrying: "/images/pepper-after.jpg",
   rawMaterialSourcing: "/images/material-source.jpg",
@@ -109,24 +109,24 @@ export default function EducationPage({
           >
             {[
               {
-                title: "Kuching Cultivar (Piper nigrum var. Kuching)",
+                title: "Kedah Cultivar (Piper nigrum)",
                 tag: "Primary Commercial Vine",
-                image: EDUCATION_IMAGES.cultivarKuching,
-                alt: "Kuching pepper vine cultivar",
+                image: EDUCATION_IMAGES.cultivarKedah,
+                alt: "Kedah pepper vine cultivar",
                 desc: "A perennial climbing vine well-suited to tropical conditions in Kedah. Produces dense spikes rich in natural piperine alkaloid and warm aromatic oils.",
               },
               {
-                title: "Semonggok Aman Cultivar",
+                title: "Semongok Aman Cultivar",
                 tag: "High Yield & Vigorous",
-                image: EDUCATION_IMAGES.cultivarSemonggokAman,
-                alt: "Semonggok Aman pepper cultivar",
+                image: EDUCATION_IMAGES.cultivarSemongokAman,
+                alt: "Kedah Grown Pepper",
                 desc: "Known for uniform, fuller berries with strong volatile oil content, making it well-suited for essential oil extraction and body scrub formulations.",
               },
               {
-                title: "Semonggok Emas Cultivar",
+                title: "Semongok Emas Cultivar",
                 tag: "Uniform Ripening",
-                image: EDUCATION_IMAGES.cultivarSemonggokEmas,
-                alt: "Semonggok Emas pepper cultivar",
+                image: EDUCATION_IMAGES.cultivarSemongokEmas,
+                alt: "Semongok Emas Pepper cultivar",
                 desc: "Features abundant lateral fruiting branches (plagiotropic shoots) with consistent berry maturity across spikes for dependable small-batch processing.",
               },
             ].map((tree) => (
